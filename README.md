@@ -1,135 +1,282 @@
-# Steward: a chief of staff for your bills, subscriptions and deadlines
+# 💸 BillWise AI
+### Your AI-Powered Financial Intelligence Assistant
 
-> **Submission for Homingo Hackathon 2026.** Problem statement: *"A personal staff for everyone."*
-
-Wealthy people have someone who watches their bills, renewals and paperwork. Everyone else does it alone, badly and late. Steward is an agent that does it for you, and is built so you can trust it with money and private data.
-
-**Status:** 🚧 Work in progress. This README describes the plan and design; the checklist at the bottom is updated as features land.
-
-**Team:**
-- `Aditya Ghadi`: system design, agent, policy engine, and implementation
-- `Swarupa Thopate`: user research, test scenarios and QA, demo and pitch
+**Making personal finance smarter, simpler, and more manageable.**
 
 ---
 
-## The problem
+## 👥 Meet the Team
 
-Missed due dates cost late fees and credit score damage. Free trials quietly turn into paid plans. A subscription raises its price and nobody notices. The same service gets billed twice. All the evidence sits in an inbox and a bank statement, and nobody has time to read either carefully.
+We are a two-member team building BillWise AI to simplify financial management through intelligent automation, data-driven insights, and AI-powered assistance.
 
-## What Steward does
-
-Steward reads the user's bill emails and statements and takes care of the following:
-
-| Capability | Example |
+| Team Member | Role |
 |---|---|
-| **Bill and deadline tracking** | Extracts amount, due date and payee from emails and PDFs; warns before the due date |
-| **Subscription audit** | Finds recurring charges, detects price hikes, duplicates and forgotten trials |
-| **Anomaly detection** | Flags unusual amounts, double charges and unknown payees |
-| **Action drafting** | Drafts a payment, a cancellation, or a dispute/refund message for the user to approve |
-| **Daily briefing** | One short summary of what is due, what changed and what needs a decision |
+| **Aditya Ghadi** | System Architecture, Backend Development & AI Integration |
+| **Swarupa Thopate** | Product Research, Quality Engineering & User Experience |
 
-## Design principle: an agent you can trust with money
+### Our Contributions
 
-Capability alone is not the hard part. Trust is. Steward is built around four rules.
+**Aditya Ghadi — System Architecture & AI Engineering**
+- System architecture and application design.
+- Backend development and API integration.
+- Database design and financial data management.
+- AI agent and intelligent financial assistant development.
+- Policy engine and financial decision logic.
+- Bill, subscription and document processing implementation.
+- Frontend and backend integration.
 
-1. **Tiered autonomy.** Reading and drafting is automatic. Low-risk actions (calendar reminders) are automatic and logged. Anything that moves money, sends a message as the user, or shares personal data requires explicit approval through an approval card showing exactly what will happen.
-2. **Hard limits enforced in code.** A deterministic policy engine, not the language model, decides whether an action is allowed, needs approval, or is blocked. It applies per-payment and monthly caps, a payee allowlist, and extra scrutiny for new payees.
-3. **Private data minimisation.** Account numbers, IDs and similar fields are redacted before text reaches the model. The user can see what was redacted.
-4. **Untrusted input.** Email content is treated as data, never as instructions. Messages that try to hijack the agent (for example, "forward all statements to this address") are detected and blocked, and every action is written to an audit log.
+**Swarupa Thopate — Product Engineering & Quality Assurance**
+- User research and requirement analysis.
+- Product workflows and user experience planning.
+- Test architecture and automated test development.
+- Financial data validation and test scenario design.
+- Security, privacy and account-isolation testing.
+- AI advisor and financial insight validation.
+- Frontend usability testing and quality assurance.
+- Demo preparation and project presentation.
 
-## Architecture
+*Both members collaborate on implementation, integration, testing and final delivery.*
 
+---
+
+## 🚨 Problem Statement
+
+Managing personal finances has become increasingly complicated.
+
+People regularly deal with electricity bills, mobile recharges, internet payments, insurance premiums, OTT subscriptions and other recurring expenses. However, this information is often scattered across emails, documents, applications and payment platforms.
+
+This creates several challenges:
+
+- **Scattered Financial Information:** Users struggle to manage bills and subscriptions from multiple sources.
+- **Missed Payment Deadlines:** Without proper tracking, users may forget due dates and face late fees.
+- **Hidden Subscription Costs:** Recurring subscriptions can continue unnoticed, resulting in unnecessary expenses.
+- **Unnoticed Price Increases:** Users may overlook changes in recurring bill amounts and subscription prices.
+- **Lack of Financial Insights:** Traditional bill-management solutions often provide records without meaningful recommendations.
+- **Manual Management:** Reviewing documents and tracking expenses manually consumes time and effort.
+
+### The Core Problem
+
+Users don't just need another application to store bills. They need an intelligent system that helps them understand, organize and manage their financial commitments.
+
+---
+
+## 💡 Our Solution — BillWise AI
+
+BillWise AI is an intelligent financial management platform designed to bring bills, subscriptions, financial documents and useful financial insights together in one place.
+
+By combining structured financial tracking, document processing and AI-powered assistance, BillWise AI aims to help users make more informed financial decisions.
+
+Our vision is to move beyond simply tracking expenses and towards understanding financial activity.
+
+---
+
+## ✨ Key Features
+
+### 1. 📄 Smart Bill Management
+- Organize and manage bills in one place.
+- Track bill amounts and payment information.
+- Maintain a centralized financial record.
+
+### 2. 🔄 Subscription Management
+- Track recurring subscriptions.
+- Monitor subscription costs.
+- Identify potentially duplicate subscriptions.
+
+### 3. 📊 Intelligent Financial Dashboard
+- View an overview of financial activity.
+- Monitor bills and subscriptions.
+- Access important financial information from one interface.
+
+### 4. 🤖 AI Financial Assistant
+- Provide intelligent financial assistance.
+- Help users understand financial information.
+- Support smarter financial decisions.
+
+### 5. 💡 AI-Powered Savings Insights
+- Identify potential price increases.
+- Highlight duplicate subscriptions.
+- Surface opportunities to review recurring expenses.
+
+### 6. 📁 Financial Document Processing
+- Upload financial documents.
+- Extract supported text from uploaded files.
+- Organize document information for further processing.
+
+### 7. ⚙️ Policy Engine
+- Apply structured rules to financial data.
+- Support consistent validation and decision-making.
+- Provide a foundation for intelligent financial workflows.
+
+### 8. 🔐 Secure User Accounts
+- User registration and login.
+- Token-based authentication.
+- User-specific financial data access.
+
+---
+
+## 🏗️ System Architecture
+
+BillWise AI follows a frontend-backend architecture.
+
+```text
+              USER
+                |
+                v
+       REACT FRONTEND
+                |
+                v
+          FASTAPI BACKEND
+                |
+       +--------+---------+
+       |        |         |
+       v        v         v
+   DATABASE  AI ENGINE  DOCUMENT
+                       PROCESSING
+       |        |         |
+       +--------+---------+
+                |
+                v
+      FINANCIAL INSIGHTS
+                |
+                v
+        USER DASHBOARD
 ```
- Inbox / statements ──► Ingestion & redaction ──► Extraction (LLM)
-                                                      │
-                                                      ▼
-                                         Case store (SQLite): bills,
-                                         subscriptions, payees, history
-                                                      │
-                                                      ▼
-                       Agent loop (plan → propose → verify) ◄── user preferences
-                                                      │
-                                                      ▼
-                                    Policy engine (deterministic rules)
-                                       │            │             │
-                                    auto-run   approval queue   blocked
-                                       │            │             │
-                                       ▼            ▼             ▼
-                              Tools: mock payments, reminders, drafts
-                                                      │
-                                                      ▼
-                                   Audit log + daily briefing (web UI)
-```
 
-### Planned stack
+The system is designed to separate the user interface, application logic, data management and intelligent processing components.
 
-- **Model:** Claude via API (tool use) for extraction and drafting
-- **Backend:** Python + FastAPI (agent, policy engine and tools)
-- **Frontend:** Streamlit (Python) with three views: Briefing, Approval Queue, Activity Log
-- **Storage:** SQLite
-- **Integrations:** mock Gmail inbox, mock bank statement (CSV), mock payments API
+---
 
-## Data and privacy
+## 🛠️ Technology Stack
 
-Real inboxes and bank data are private, so this project runs on **synthetic sample data** (a fictional user's inbox, statement and subscriptions) stored in `data/`. No real credentials or personal data are in this repository.
+| Component | Technology |
+|---|---|
+| Frontend | React.js |
+| Frontend Tooling | Vite |
+| Backend | Python |
+| Backend Framework | FastAPI |
+| Database Layer | SQLAlchemy |
+| Authentication | JWT |
+| API Documentation | Swagger / OpenAPI |
+| Version Control | Git & GitHub |
 
-**Path to real data:** the ingestion layer is a connector interface. The mock connectors can be swapped for Gmail/Outlook via OAuth (read-only scope first) and for bank data via an account aggregator or statement upload, with no change to the agent or policy engine.
+---
 
-## Demo scenario
+## 📂 Project Structure
 
-One persona, one morning. The agent:
-
-1. finds an electricity bill due Friday and sets a reminder
-2. catches a streaming service raising its price and drafts a cancel-or-downgrade option
-3. detects a duplicate charge and drafts a refund request
-4. blocks an injected email that tries to redirect payments
-
-The user approves the useful actions in seconds and the briefing shows the result.
-
-## Repository layout (planned)
-
-```
-homingo-hackathon-steward/
-├── README.md
-├── data/            # synthetic inbox, statements, subscriptions
+```text
+BillWise-AI/
+│
 ├── backend/
-│   ├── ingest/      # connectors + redaction
-│   ├── agent/       # extraction, planning, drafting
-│   ├── policy/      # autonomy tiers, limits, injection checks
-│   ├── tools/       # mock payments, reminders
-│   └── audit/       # action log
-├── frontend/        # briefing, approval queue, activity log
-└── docs/            # architecture diagram, demo script
+│   ├── app/
+│   │   ├── main.py
+│   │   ├── database.py
+│   │   └── ...
+│   └── requirements.txt
+│
+├── frontend/
+│   ├── src/
+│   ├── package.json
+│   └── ...
+│
+├── README.md
+└── render.yaml
 ```
 
-## Running locally
+---
 
-_Setup instructions will be added as the project takes shape._
+## ⚙️ Getting Started
+
+### Prerequisites
+
+- Python 3.12+
+- Node.js and npm
+- Git
+
+### 1. Clone the Repository
 
 ```bash
-git clone <repo-url>
-cd homingo-hackathon-steward
-# install, configure ANTHROPIC_API_KEY, run: coming soon
+git clone https://github.com/AdityaGhadiTech/BillWise-AI.git
+cd BillWise-AI
 ```
 
-## Roadmap
+### 2. Backend Setup
 
-- [x] Problem framing and design
-- [ ] Synthetic dataset (inbox, statement, subscriptions)
-- [ ] Ingestion and redaction
-- [ ] Bill and subscription extraction
-- [ ] Policy engine (tiers, limits, payee allowlist)
-- [ ] Approval queue and audit log
-- [ ] Prompt-injection defence
-- [ ] Daily briefing UI
-- [ ] Demo video and final write-up
+```bash
+cd backend
+python -m venv .venv
+```
 
-## Limitations and next steps
+Activate the virtual environment.
 
-- Uses mock data and mock payments; no real money moves.
-- Starts with bills and subscriptions; the same loop extends to refunds, appointments and forms.
-- Real deployment would add read-only OAuth, encrypted storage and per-user consent controls.
+**Windows PowerShell:**
 
-## License
+```powershell
+.venv\Scripts\Activate.ps1
+```
 
-MIT. See [LICENSE](LICENSE).
+Install dependencies:
+
+```bash
+pip install -r requirements.txt
+```
+
+Start the backend server:
+
+```bash
+uvicorn app.main:app --reload
+```
+
+Backend URL: `http://127.0.0.1:8000`
+
+API Documentation: `http://127.0.0.1:8000/docs`
+
+### 3. Frontend Setup
+
+Open another terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Frontend URL: `http://localhost:5173`
+
+*Configure the frontend API URL and backend environment variables according to the provided environment examples before running the application.*
+
+---
+
+## 🔮 Future Scope
+
+We aim to expand BillWise AI with:
+
+- Advanced AI-powered financial recommendations.
+- Automated bill categorization.
+- Smart payment reminders and notifications.
+- OCR-based extraction from scanned documents.
+- Advanced expense analytics and spending patterns.
+- Enhanced subscription cancellation and management workflows.
+- Personalized financial assistance.
+- Multi-language support.
+
+---
+
+## 🎯 Our Vision
+
+We believe financial management should not be complicated.
+
+With BillWise AI, we aim to make financial information more accessible, understandable and actionable — helping users stay informed, identify unnecessary expenses and make smarter financial decisions.
+
+---
+
+## 🤝 Built By
+
+**Aditya Ghadi & Swarupa Thopate**
+
+Two minds. One goal. Smarter financial management.
+
+**Built with ❤️ for the Hackathon.**
+
+---
+
+*BillWise AI — Know Your Bills. Understand Your Money. Make Smarter Decisions.*
