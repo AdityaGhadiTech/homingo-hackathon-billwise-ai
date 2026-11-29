@@ -1,282 +1,88 @@
-# 💸 BillWise AI
-### Your AI-Powered Financial Intelligence Assistant
+# BillWise AI
 
-**Making personal finance smarter, simpler, and more manageable.**
+BillWise AI is a local-first personal bills, subscriptions and deadlines manager. This package is self-contained and does not modify any existing Git repository or branch.
 
----
+## Included
 
-## 👥 Meet the Team
+- Responsive React + Vite website with a clean light interface
+- Registration, login and persistent SQLite-backed user accounts
+- Upload-first workspace after sign-in
+- Upload Center, Dashboard, Bills, Subscriptions, Money to Recover, Waiting Approval, Deadlines, AI Savings, Notifications and Settings screens
+- English, Hindi and Marathi interface labels
+- JWT-protected API routes and per-user bill/subscription/upload records
+- PDF/TXT/CSV text extraction; image files are saved and flagged for review (OCR is not included)
+- Rule-based savings checks for subscription price increases and possible duplicate service records
+- Demo mode to preview the interface without creating an account
 
-We are a two-member team building BillWise AI to simplify financial management through intelligent automation, data-driven insights, and AI-powered assistance.
+## Requirements
 
-| Team Member | Role |
-|---|---|
-| **Aditya Ghadi** | System Architecture, Backend Development & AI Integration |
-| **Swarupa Thopate** | Product Research, Quality Engineering & User Experience |
+- Python 3.10 or newer (Python 3.14 is supported by the dependency ranges)
+- Node.js 20 or newer and npm
 
-### Our Contributions
+## Run on Windows PowerShell
 
-**Aditya Ghadi — System Architecture & AI Engineering**
-- System architecture and application design.
-- Backend development and API integration.
-- Database design and financial data management.
-- AI agent and intelligent financial assistant development.
-- Policy engine and financial decision logic.
-- Bill, subscription and document processing implementation.
-- Frontend and backend integration.
+Open **two PowerShell terminals**.
 
-**Swarupa Thopate — Product Engineering & Quality Assurance**
-- User research and requirement analysis.
-- Product workflows and user experience planning.
-- Test architecture and automated test development.
-- Financial data validation and test scenario design.
-- Security, privacy and account-isolation testing.
-- AI advisor and financial insight validation.
-- Frontend usability testing and quality assurance.
-- Demo preparation and project presentation.
-
-*Both members collaborate on implementation, integration, testing and final delivery.*
-
----
-
-## 🚨 Problem Statement
-
-Managing personal finances has become increasingly complicated.
-
-People regularly deal with electricity bills, mobile recharges, internet payments, insurance premiums, OTT subscriptions and other recurring expenses. However, this information is often scattered across emails, documents, applications and payment platforms.
-
-This creates several challenges:
-
-- **Scattered Financial Information:** Users struggle to manage bills and subscriptions from multiple sources.
-- **Missed Payment Deadlines:** Without proper tracking, users may forget due dates and face late fees.
-- **Hidden Subscription Costs:** Recurring subscriptions can continue unnoticed, resulting in unnecessary expenses.
-- **Unnoticed Price Increases:** Users may overlook changes in recurring bill amounts and subscription prices.
-- **Lack of Financial Insights:** Traditional bill-management solutions often provide records without meaningful recommendations.
-- **Manual Management:** Reviewing documents and tracking expenses manually consumes time and effort.
-
-### The Core Problem
-
-Users don't just need another application to store bills. They need an intelligent system that helps them understand, organize and manage their financial commitments.
-
----
-
-## 💡 Our Solution — BillWise AI
-
-BillWise AI is an intelligent financial management platform designed to bring bills, subscriptions, financial documents and useful financial insights together in one place.
-
-By combining structured financial tracking, document processing and AI-powered assistance, BillWise AI aims to help users make more informed financial decisions.
-
-Our vision is to move beyond simply tracking expenses and towards understanding financial activity.
-
----
-
-## ✨ Key Features
-
-### 1. 📄 Smart Bill Management
-- Organize and manage bills in one place.
-- Track bill amounts and payment information.
-- Maintain a centralized financial record.
-
-### 2. 🔄 Subscription Management
-- Track recurring subscriptions.
-- Monitor subscription costs.
-- Identify potentially duplicate subscriptions.
-
-### 3. 📊 Intelligent Financial Dashboard
-- View an overview of financial activity.
-- Monitor bills and subscriptions.
-- Access important financial information from one interface.
-
-### 4. 🤖 AI Financial Assistant
-- Provide intelligent financial assistance.
-- Help users understand financial information.
-- Support smarter financial decisions.
-
-### 5. 💡 AI-Powered Savings Insights
-- Identify potential price increases.
-- Highlight duplicate subscriptions.
-- Surface opportunities to review recurring expenses.
-
-### 6. 📁 Financial Document Processing
-- Upload financial documents.
-- Extract supported text from uploaded files.
-- Organize document information for further processing.
-
-### 7. ⚙️ Policy Engine
-- Apply structured rules to financial data.
-- Support consistent validation and decision-making.
-- Provide a foundation for intelligent financial workflows.
-
-### 8. 🔐 Secure User Accounts
-- User registration and login.
-- Token-based authentication.
-- User-specific financial data access.
-
----
-
-## 🏗️ System Architecture
-
-BillWise AI follows a frontend-backend architecture.
-
-```text
-              USER
-                |
-                v
-       REACT FRONTEND
-                |
-                v
-          FASTAPI BACKEND
-                |
-       +--------+---------+
-       |        |         |
-       v        v         v
-   DATABASE  AI ENGINE  DOCUMENT
-                       PROCESSING
-       |        |         |
-       +--------+---------+
-                |
-                v
-      FINANCIAL INSIGHTS
-                |
-                v
-        USER DASHBOARD
-```
-
-The system is designed to separate the user interface, application logic, data management and intelligent processing components.
-
----
-
-## 🛠️ Technology Stack
-
-| Component | Technology |
-|---|---|
-| Frontend | React.js |
-| Frontend Tooling | Vite |
-| Backend | Python |
-| Backend Framework | FastAPI |
-| Database Layer | SQLAlchemy |
-| Authentication | JWT |
-| API Documentation | Swagger / OpenAPI |
-| Version Control | Git & GitHub |
-
----
-
-## 📂 Project Structure
-
-```text
-BillWise-AI/
-│
-├── backend/
-│   ├── app/
-│   │   ├── main.py
-│   │   ├── database.py
-│   │   └── ...
-│   └── requirements.txt
-│
-├── frontend/
-│   ├── src/
-│   ├── package.json
-│   └── ...
-│
-├── README.md
-└── render.yaml
-```
-
----
-
-## ⚙️ Getting Started
-
-### Prerequisites
-
-- Python 3.12+
-- Node.js and npm
-- Git
-
-### 1. Clone the Repository
-
-```bash
-git clone https://github.com/AdityaGhadiTech/BillWise-AI.git
-cd BillWise-AI
-```
-
-### 2. Backend Setup
-
-```bash
-cd backend
-python -m venv .venv
-```
-
-Activate the virtual environment.
-
-**Windows PowerShell:**
+### Terminal 1 — backend
 
 ```powershell
-.venv\Scripts\Activate.ps1
-```
-
-Install dependencies:
-
-```bash
+cd "C:\path\to\BillWise-AI\backend"
+py -3.14 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
 pip install -r requirements.txt
-```
-
-Start the backend server:
-
-```bash
 uvicorn app.main:app --reload
 ```
 
-Backend URL: `http://127.0.0.1:8000`
+If you use another Python version, replace `-3.14` with the installed version, or use `python -m venv .venv`. If PowerShell blocks activation, run this once in that terminal: `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass`, then activate again.
 
-API Documentation: `http://127.0.0.1:8000/docs`
+Backend URLs:
+- Website API: http://127.0.0.1:8000/
+- Health: http://127.0.0.1:8000/health
+- API docs: http://127.0.0.1:8000/docs
 
-### 3. Frontend Setup
+### Terminal 2 — frontend
 
-Open another terminal:
-
-```bash
-cd frontend
+```powershell
+cd "C:\path\to\BillWise-AI\frontend"
 npm install
 npm run dev
 ```
 
-Frontend URL: `http://localhost:5173`
+Open the local URL printed by Vite (usually http://localhost:5173). Keep both terminals running while using the website.
 
-*Configure the frontend API URL and backend environment variables according to the provided environment examples before running the application.*
+## Configuration
 
----
+Copy `.env.example` to `.env` in the project root and replace the JWT secret with a long random value before using anything beyond local testing. The app loads this file automatically. The default database is `backend/billwise.db` when the backend is launched from its folder. Uploads are stored under `backend/uploads`.
 
-## 🔮 Future Scope
+Example `.env` values:
 
-We aim to expand BillWise AI with:
+```env
+JWT_SECRET=replace-with-a-long-random-secret
+DATABASE_URL=sqlite:///./billwise.db
+UPLOAD_DIR=./uploads
+MAX_UPLOAD_MB=10
+```
 
-- Advanced AI-powered financial recommendations.
-- Automated bill categorization.
-- Smart payment reminders and notifications.
-- OCR-based extraction from scanned documents.
-- Advanced expense analytics and spending patterns.
-- Enhanced subscription cancellation and management workflows.
-- Personalized financial assistance.
-- Multi-language support.
+## Authentication in Swagger
 
----
+The login endpoint accepts JSON containing `email` and `password`. Swagger authorization is configured as **HTTP Bearer** to match the access token returned by `/auth/login` and `/auth/register`. After logging in, copy `access_token`, click **Authorize**, paste the token only (without typing `Bearer `), and authorize.
 
-## 🎯 Our Vision
+## API overview
 
-We believe financial management should not be complicated.
+- `GET /`, `GET /health`
+- `POST /auth/register`, `POST /auth/login`, `GET /auth/me`
+- `GET/POST /bills`
+- `GET/POST /subscriptions`
+- `GET /dashboard`, `GET /insights`
+- `POST /uploads`, `GET /uploads`
 
-With BillWise AI, we aim to make financial information more accessible, understandable and actionable — helping users stay informed, identify unnecessary expenses and make smarter financial decisions.
+## Important product boundaries
 
----
+- This starter does not initiate payments, connect to banks/email inboxes, automatically recover refunds, or send push/email reminders. Money to Recover and Waiting Approval currently provide tracking/information UI, not a live claims or payment workflow.
+- AI Savings currently uses transparent backend rules, not a hosted generative AI model.
+- PDF/TXT/CSV text is extracted on upload. Images are stored and marked for review; OCR is not implemented.
+- Uploaded files are stored locally. Before public deployment, add private object storage, malware scanning, retention controls, HTTPS, rate limiting, stronger account controls and production database backups.
+- Never commit `.env`, database files, upload files, access tokens or real user data.
 
-## 🤝 Built By
-
-**Aditya Ghadi & Swarupa Thopate**
-
-Two minds. One goal. Smarter financial management.
-
-**Built with ❤️ for the Hackathon.**
-
----
-
-*BillWise AI — Know Your Bills. Understand Your Money. Make Smarter Decisions.*
+This is a runnable local project starter, not a production financial service.
