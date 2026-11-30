@@ -1,0 +1,14 @@
+BillWise AI — Swarupa — 30 Nov 2026 delta only
+
+Compared with the 28–29 Nov contribution ZIP, this package contains only:
+- Updated CONTRIBUTIONS_SWARUPA.md
+- New docs/contributions/2026-11-30/SWARUPA_DAILY_QA_PLAN.md
+
+Important status:
+This is a QA plan/documentation update only. It does NOT contain new test implementation,
+test execution, defect reports, or pass/fail evidence. Do not report it as completed QA.
+
+Copy these files into the repository on branch:
+swarupa-data-tests-docs
+
+Do not delete or replace the previous 28–29 Nov contribution files.
