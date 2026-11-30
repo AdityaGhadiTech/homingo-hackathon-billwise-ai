@@ -1,0 +1,1131 @@
+--- a/.gitignore
++++ b/.gitignore
+@@ -7,3 +7,7 @@
+ *.db
+ backend/uploads/
+ .DS_Store
++.env.*
++!.env.example
++backend/.env
++frontend/.env
+--- a/CONTRIBUTIONS_ADITYA.md
++++ b/CONTRIBUTIONS_ADITYA.md
+@@ -1,28 +1,19 @@
+-# Aditya Ghadi — Contribution Package
++# Aditya Ghadi — Daily Contribution Package
++## Date: 30 November 2026
++## Branch: `aditya-core-agent`
+ 
+-This package is a source snapshot of the BillWise AI application from the latest project archive shared in this conversation. It groups the existing implementation relevant to the planned 28–29 November contribution entries; it does not independently prove when each file was first written.
++### Included implementation
++- Authenticated AI assistant endpoint and OpenAI-compatible tool-calling orchestration.
++- Account-scoped, read-only tools for bills, subscriptions, cash-flow summary and savings opportunities.
++- React AI Assistant interface with prompt suggestions, tool-use indicators, loading and provider-error states.
++- Language selection support in the AI assistant UI/backend prompt path, including English, Hindi, Marathi and Hinglish (Roman Hindi mixed with English).
++- Updated setup, deployment and verification documentation.
+ 
+-## 28 November — Foundation and account services
+-- Application foundation and FastAPI entry point: `backend/app/main.py`
+-- Database engine and session dependency: `backend/app/database.py`
+-- SQLAlchemy entities for users, bills, subscriptions and uploads: `backend/app/models.py`
+-- Request/response schemas: `backend/app/schemas.py`
+-- Password hashing, JWT creation and bearer authentication: `backend/app/security.py`
++### Verification boundaries
++- Backend compile check and four backend regression tests are recorded as passing in `VERIFICATION.md`.
++- Frontend syntax transpilation is recorded as passing.
++- Vite production build/browser interactions and a clean end-to-end live model/tool-call test are not recorded as completed.
++- Language switching/Hinglish response quality has not yet been independently confirmed by the user on their machine.
++- Agent tools remain read-only; no bill payment, subscription cancellation, email sending or external financial action is implemented.
+ 
+-## 29 November — Core financial services
+-- Bill list/create API: `GET/POST /bills`
+-- Subscription list/create API: `GET/POST /subscriptions`
+-- Dashboard aggregation API: `GET /dashboard`
+-- Basic rule-based subscription insights: `GET /insights`
+-- Authenticated file upload and upload listing: `POST/GET /uploads`
+-- React application and API integration: `frontend/src/App.jsx`
+-
+-## Current implementation boundaries
+-- Bill and subscription APIs support list/create; update/delete workflows are not included in this snapshot.
+-- PDF text extraction uses `pypdf`; TXT and CSV are decoded as text.
+-- Image uploads are stored but OCR is not implemented.
+-- Upload review/approval and conversion into a bill record are not implemented in this snapshot.
+-- Savings insights are rule-based checks for subscription price increases and duplicate service names, not a general-purpose AI agent.
+-- Some interface sections contain demo/static content or unfinished actions.
+-
+-Please review this snapshot against your local working copy before uploading. Do not replace newer files in the repository with an older copy.
++This package contains source files only. Do not commit `.env`, local databases, uploads, virtual environments, caches or secrets.
+--- a/README.md
++++ b/README.md
+@@ -1,27 +1,32 @@
+ # BillWise AI
+ 
+-BillWise AI is a local-first personal bills, subscriptions and deadlines manager. This package is self-contained and does not modify any existing Git repository or branch.
++BillWise AI is a personal finance workspace for managing bills, subscriptions, uploaded bill documents and cash flow. This package is self-contained and does not modify any existing Git repository or branch.
+ 
+-## Included
++## Implemented features
+ 
+-- Responsive React + Vite website with a clean light interface
+-- Registration, login and persistent SQLite-backed user accounts
+-- Upload-first workspace after sign-in
+-- Upload Center, Dashboard, Bills, Subscriptions, Money to Recover, Waiting Approval, Deadlines, AI Savings, Notifications and Settings screens
+-- English, Hindi and Marathi interface labels
+-- JWT-protected API routes and per-user bill/subscription/upload records
+-- PDF/TXT/CSV text extraction; image files are saved and flagged for review (OCR is not included)
+-- Rule-based savings checks for subscription price increases and possible duplicate service records
+-- Demo mode to preview the interface without creating an account
++- React 19 + Vite frontend with responsive workspace navigation.
++- Account registration, login and JWT-protected API routes.
++- Per-account isolation for bills, subscriptions, uploads, cash-flow transactions and audit records.
++- Bills: create, list, edit, delete and change status between Pending, Paid and Overdue.
++- **Mark as Paid / Mark unpaid:** marking a bill Paid creates one linked Cash Flow expense; changing it back to Pending removes that linked expense. The action records tracking status only and does not transfer money.
++- Upload Center: upload text-based PDF, TXT and CSV files, review extracted suggestions in an editable form, then confirm to save a bill. Upload review can be reopened from Recently uploaded.
++- Cash Flow: manual income/expense entries, automatically linked expenses for bills marked Paid and subscription renewals explicitly confirmed as paid, transaction history and a six-month summary. A renewal confirmation advances its next renewal date; the latest confirmation can be undone. Linked bill/subscription expenses cannot be deleted directly from the transaction list; use the related record to undo the payment confirmation.
++- Subscription records and rule-based insights for possible duplicates and price increases.
++- English, Hindi and Marathi interface labels; demo mode for previewing the interface.
++- Audit events for key account and finance actions.
++
++## Important extraction limits
++
++PDF extraction works for text-based PDFs. It uses pattern-based suggestions, not a trained invoice AI model; always check and correct the suggested provider, title, amount and due date before saving. Scanned-image OCR is not included. CSV/TXT files are accepted, but unusual layouts may need manual correction.
+ 
+ ## Requirements
+ 
+-- Python 3.10 or newer (Python 3.14 is supported by the dependency ranges)
+-- Node.js 20 or newer and npm
++- Python 3.10 or newer (Python 3.14 is supported by the current dependency ranges).
++- Node.js 20 or newer and npm.
+ 
+-## Run on Windows PowerShell
++## Run locally on Windows PowerShell
+ 
+-Open **two PowerShell terminals**.
++Open two PowerShell terminals.
+ 
+ ### Terminal 1 — backend
+ 
+@@ -31,58 +36,101 @@
+ .\.venv\Scripts\Activate.ps1
+ python -m pip install --upgrade pip
+ pip install -r requirements.txt
++Copy-Item .env.example .env
+ uvicorn app.main:app --reload
+ ```
+ 
+-If you use another Python version, replace `-3.14` with the installed version, or use `python -m venv .venv`. If PowerShell blocks activation, run this once in that terminal: `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass`, then activate again.
++If PowerShell blocks activation, run `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` in that terminal, then activate again. Edit `backend/.env` and replace `JWT_SECRET` with a long random value. Keep `.env` private.
+ 
+-Backend URLs:
+-- Website API: http://127.0.0.1:8000/
+-- Health: http://127.0.0.1:8000/health
+-- API docs: http://127.0.0.1:8000/docs
++Backend URLs: `http://127.0.0.1:8000/`, health `http://127.0.0.1:8000/health`, API docs `http://127.0.0.1:8000/docs`.
+ 
+ ### Terminal 2 — frontend
+ 
+ ```powershell
+ cd "C:\path\to\BillWise-AI\frontend"
+ npm install
++Copy-Item .env.example .env
+ npm run dev
+ ```
+ 
+-Open the local URL printed by Vite (usually http://localhost:5173). Keep both terminals running while using the website.
++Open the local URL printed by Vite (usually `http://localhost:5173`). Keep both terminals running.
+ 
+-## Configuration
++## Environment variables
+ 
+-Copy `.env.example` to `.env` in the project root and replace the JWT secret with a long random value before using anything beyond local testing. The app loads this file automatically. The default database is `backend/billwise.db` when the backend is launched from its folder. Uploads are stored under `backend/uploads`.
+-
+-Example `.env` values:
++Backend `.env` example:
+ 
+ ```env
++DATABASE_URL=sqlite:///./billwise.db
+ JWT_SECRET=replace-with-a-long-random-secret
+-DATABASE_URL=sqlite:///./billwise.db
++CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
+ UPLOAD_DIR=./uploads
+ MAX_UPLOAD_MB=10
++ENVIRONMENT=development
++```
++
++Frontend `.env` example:
++
++```env
++VITE_API_URL=http://127.0.0.1:8000
++```
++
++The backend loads `backend/.env` when launched from the backend folder. SQLite data is created relative to the backend working directory. Uploaded documents are stored in `backend/uploads` by default.
++
++## Run backend regression tests
++
++From the `backend` folder, install the optional test dependencies and run:
++
++```powershell
++pip install -r requirements-dev.txt
++python -m pytest -q
+ ```
+ 
+ ## Authentication in Swagger
+ 
+-The login endpoint accepts JSON containing `email` and `password`. Swagger authorization is configured as **HTTP Bearer** to match the access token returned by `/auth/login` and `/auth/register`. After logging in, copy `access_token`, click **Authorize**, paste the token only (without typing `Bearer `), and authorize.
++Use `POST /auth/register` or `POST /auth/login`. Copy the returned `access_token`, click **Authorize** in `/docs`, paste the token only (without `Bearer `), then authorize.
+ 
+-## API overview
++## Main API routes
+ 
+ - `GET /`, `GET /health`
+ - `POST /auth/register`, `POST /auth/login`, `GET /auth/me`
+-- `GET/POST /bills`
+-- `GET/POST /subscriptions`
++- `GET/POST /bills`, `PATCH/DELETE /bills/{id}`, `PATCH /bills/{id}/status`
++- `GET/POST /subscriptions`, `PATCH/DELETE /subscriptions/{id}`, `POST /subscriptions/{id}/mark-paid`, `POST /subscriptions/{id}/undo-payment`
+ - `GET /dashboard`, `GET /insights`
+-- `POST /uploads`, `GET /uploads`
++- `POST /uploads`, `GET /uploads`, `GET /uploads/{id}`, `POST /uploads/{id}/create-bill`
++- `GET/POST /cashflow/transactions`, `DELETE /cashflow/transactions/{id}`, `GET /cashflow/summary`
++- `GET /audit-logs`
+ 
+-## Important product boundaries
++## Security and deployment boundaries
+ 
+-- This starter does not initiate payments, connect to banks/email inboxes, automatically recover refunds, or send push/email reminders. Money to Recover and Waiting Approval currently provide tracking/information UI, not a live claims or payment workflow.
+-- AI Savings currently uses transparent backend rules, not a hosted generative AI model.
+-- PDF/TXT/CSV text is extracted on upload. Images are stored and marked for review; OCR is not implemented.
+-- Uploaded files are stored locally. Before public deployment, add private object storage, malware scanning, retention controls, HTTPS, rate limiting, stronger account controls and production database backups.
+-- Never commit `.env`, database files, upload files, access tokens or real user data.
++- New passwords are hashed with PBKDF2-HMAC-SHA256 using the Python standard library. Legacy bcrypt password hashes remain verifiable when the bcrypt package is installed. JWT signing uses HS256 and remains compatible with the prior token format.
++- The app does not initiate bank transfers or bill payments, connect to banks/email inboxes, send push/email reminders, or process refunds.
++- AI Savings currently uses transparent rules, not a hosted generative AI model.
++- Before accepting real users, add password reset, email verification, authentication rate limiting, formal database migrations, automated backups, secure object storage, malware scanning, retention controls, HTTPS and independent security review.
++- Render/Vercel configuration is provided but is not proof of deployment. Verify provider pricing before provisioning services.
++- Never commit `.env`, database files, upload files, `.venv`, `node_modules`, access tokens or real user data.
+ 
+-This is a runnable local project starter, not a production financial service.
++This is a tested development project bundle, not a certified or production-audited financial service.
++
++## AI Agent (tool-calling assistant)
++
++BillWise now includes a tool-calling financial assistant at **AI Assistant** in the sidebar. It uses an OpenAI-compatible Chat Completions API and can call account-scoped, read-only tools to inspect bills, subscriptions, cash-flow totals and savings opportunities. The backend always scopes these queries to the authenticated user. The agent cannot transfer money, pay bills, cancel subscriptions, send messages or make external changes.
++
++Configure the provider in `backend/.env`:
++
++```env
++OPENAI_API_KEY=your_provider_api_key
++OPENAI_BASE_URL=https://api.openai.com/v1
++OPENAI_MODEL=gpt-4o-mini
++```
++
++For a local Ollama server with a tool-calling capable model, use an OpenAI-compatible endpoint such as:
++
++```env
++OPENAI_API_KEY=
++OPENAI_BASE_URL=http://127.0.0.1:11434/v1
++OPENAI_MODEL=your-tool-capable-ollama-model
++```
++
++Restart the backend after changing `.env`. The frontend requires a signed-in account; demo mode does not send demo data to the live agent. If no provider is configured, the assistant returns a setup message. Tool calls are limited to five rounds per request and the conversation sent by the browser is limited to the latest twelve messages.
++
++**Current agent scope:** read and analyze existing records only. Sensitive actions and external integrations are intentionally not enabled yet; do not describe the current version as an autonomous payment or cancellation agent.
+--- a/backend/app/database.py
++++ b/backend/app/database.py
+@@ -3,8 +3,13 @@
+ from sqlalchemy.orm import sessionmaker, DeclarativeBase
+ 
+ DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./billwise.db")
++# Render and some managed PostgreSQL providers supply postgres:// or postgresql:// URLs.
++if DATABASE_URL.startswith("postgres://"):
++    DATABASE_URL = "postgresql+psycopg://" + DATABASE_URL[len("postgres://"):]
++elif DATABASE_URL.startswith("postgresql://"):
++    DATABASE_URL = "postgresql+psycopg://" + DATABASE_URL[len("postgresql://"):]
+ connect_args = {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
+-engine = create_engine(DATABASE_URL, connect_args=connect_args)
++engine = create_engine(DATABASE_URL, connect_args=connect_args, pool_pre_ping=True)
+ SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+ 
+ class Base(DeclarativeBase):
+--- a/backend/app/main.py
++++ b/backend/app/main.py
+@@ -1,123 +1,315 @@
+-import os, uuid
++from dotenv import load_dotenv
++load_dotenv()
++
++import os, re, uuid, io, calendar
+ from pathlib import Path
+-from datetime import date
++from datetime import date, datetime
+ from fastapi import FastAPI, Depends, HTTPException, UploadFile, File
+ from fastapi.middleware.cors import CORSMiddleware
+ from sqlalchemy.orm import Session
++from sqlalchemy import func
+ from pypdf import PdfReader
+ from .database import Base, engine, get_db
+-from .models import User, Bill, Subscription, Upload
+-from .schemas import RegisterIn, LoginIn, UserOut, BillIn, BillOut, SubscriptionIn, SubscriptionOut
++from .models import User, Bill, Subscription, Upload, CashFlowTransaction, AuditLog
++from .schemas import RegisterIn, LoginIn, UserOut, BillIn, BillOut, BillStatusIn, SubscriptionIn, SubscriptionOut, TransactionIn, TransactionOut, SubscriptionPaymentIn
+ from .security import hash_password, verify_password, create_token, current_user
++from .agent import chat_with_agent
++from pydantic import BaseModel, Field
+ 
+ Base.metadata.create_all(bind=engine)
+-app = FastAPI(title="BillWise AI API", version="1.0.0")
+-app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"], allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
++app = FastAPI(title="BillWise AI API", version="2.0.0")
++origins = [x.strip() for x in os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",") if x.strip()]
++app.add_middleware(CORSMiddleware, allow_origins=origins, allow_credentials=True, allow_methods=["GET","POST","PATCH","DELETE","OPTIONS"], allow_headers=["Authorization","Content-Type"])
++
++def audit(db, user, action, entity_type="", entity_id=""):
++    db.add(AuditLog(owner_id=user.id, action=action, entity_type=entity_type, entity_id=str(entity_id)))
++
++def owned_or_404(db, model, record_id, user):
++    row = db.query(model).filter(model.id == record_id, model.owner_id == user.id).first()
++    if not row: raise HTTPException(404, "Record not found")
++    return row
++
++def advance_renewal_date(current, cycle):
++    cycle = (cycle or "Monthly").lower()
++    if cycle == "weekly":
++        from datetime import timedelta
++        return current + timedelta(days=7)
++    months = 12 if cycle == "yearly" else 3 if cycle == "quarterly" else 1
++    month_index = current.month - 1 + months
++    year = current.year + month_index // 12
++    month = month_index % 12 + 1
++    day = min(current.day, calendar.monthrange(year, month)[1])
++    return date(year, month, day)
++
++
++def sync_bill_cashflow(db, user, bill, previous_status=None):
++    """Keep bill-paid expenses in sync with Cash Flow without duplicating entries."""
++    source_key = f"bill:{bill.id}"
++    was_paid = (previous_status or "").lower() in ("paid", "completed")
++    is_paid = (bill.status or "").lower() in ("paid", "completed")
++    linked = db.query(CashFlowTransaction).filter(
++        CashFlowTransaction.owner_id == user.id,
++        CashFlowTransaction.source == source_key,
++    ).first()
++    if is_paid and not linked:
++        db.add(CashFlowTransaction(
++            owner_id=user.id,
++            title=f"Paid bill: {bill.title}",
++            kind="expense",
++            category=bill.category or "Bills",
++            amount=bill.amount,
++            transaction_date=date.today(),
++            note=f"Automatically recorded when bill #{bill.id} was marked paid.",
++            source=source_key,
++        ))
++    elif is_paid and linked:
++        linked.title = f"Paid bill: {bill.title}"
++        linked.category = bill.category or "Bills"
++        linked.amount = bill.amount
++    elif not is_paid and linked:
++        db.delete(linked)
++
++def guess_bill_fields(text, filename):
++    lines = [re.sub(r"\s+", " ", x).strip() for x in text.splitlines() if x.strip()]
++    amount = None
++    patterns = [
++        r"(?:total\s*(?:amount)?|amount\s*due|grand\s*total|payable|amount\s*to\s*pay)\s*[:₹Rs.]*\s*([0-9,]+(?:\.[0-9]{1,2})?)",
++        r"₹\s*([0-9,]+(?:\.[0-9]{1,2})?)",
++        r"\bRs\.?\s*([0-9,]+(?:\.[0-9]{1,2})?)",
++    ]
++    for pattern in patterns:
++        matches = re.findall(pattern, text, flags=re.I)
++        if matches:
++            try:
++                amount = float(matches[-1].replace(",", ""))
++                break
++            except ValueError:
++                pass
++
++    def parse_date(value):
++        value = value.strip().replace(".", "")
++        for fmt in ("%Y-%m-%d", "%d/%m/%Y", "%d-%m-%Y", "%d %b %Y", "%d %B %Y", "%d-%b-%Y", "%d-%B-%Y"):
++            try:
++                return datetime.strptime(value, fmt).date()
++            except ValueError:
++                continue
++        return None
++
++    date_value = None
++    # Prefer the date explicitly labelled as the due date, not the bill/issue date.
++    for index, line in enumerate(lines):
++        if re.search(r"\bdue\s*date\b", line, flags=re.I):
++            same_line = re.split(r"due\s*date\s*[:：]?", line, flags=re.I, maxsplit=1)
++            candidates = same_line[1:] + lines[index + 1:index + 3]
++            for candidate in candidates:
++                match = re.search(r"\b(\d{1,2}[ /-][A-Za-z]{3,9}[ /-]\d{4}|\d{4}-\d{2}-\d{2}|\d{1,2}[/-]\d{1,2}[/-]\d{4})\b", candidate)
++                if match:
++                    date_value = parse_date(match.group(1))
++                    if date_value:
++                        break
++            if date_value:
++                break
++    if not date_value:
++        for candidate in re.findall(r"\b(\d{4}-\d{2}-\d{2}|\d{2}[/-]\d{2}[/-]\d{4}|\d{1,2} [A-Za-z]{3,9} \d{4})\b", text):
++            date_value = parse_date(candidate)
++            if date_value:
++                break
++
++    provider = lines[0][:180] if lines else ""
++    title_line = next((x for x in lines[:12] if re.search(r"\bbill\b", x, flags=re.I) and not re.search(r"test document", x, flags=re.I)), "")
++    title = (title_line.split("·")[0].strip()[:180] if title_line else (Path(filename).stem[:180] or "Uploaded bill"))
++    return {"title": title, "provider": provider, "amount": amount, "due_date": date_value, "category": "Other", "status": "Pending"}
++
++class AgentMessageIn(BaseModel):
++    language: str = Field(default="en", pattern="^(en|hi|mr|hinglish)$")
++    messages: list[dict] = Field(min_length=1, max_length=20)
++
++@app.post("/agent/chat")
++def agent_chat(data: AgentMessageIn, db: Session = Depends(get_db), user: User = Depends(current_user)):
++    if not data.messages or data.messages[-1].get("role") != "user":
++        raise HTTPException(400, "The last message must be from the user")
++    try:
++        result = chat_with_agent(data.messages, db, user, data.language)
++        audit(db, user, "agent.chat", "agent", user.id)
++        db.commit()
++        return result
++    except RuntimeError as exc:
++        raise HTTPException(503, str(exc))
+ 
+ @app.get("/")
+-def root():
+-    return {"service": "BillWise AI API", "status": "ok", "docs": "/docs", "health": "/health"}
+-
++def root(): return {"service":"BillWise AI API", "status":"ok", "version":"2.0.0", "docs":"/docs", "health":"/health"}
+ @app.get("/health")
+-def health():
+-    return {"status": "ok", "service": "BillWise AI"}
++def health(): return {"status":"ok", "service":"BillWise AI"}
+ 
+ @app.post("/auth/register")
+ def register(data: RegisterIn, db: Session = Depends(get_db)):
+-    if len(data.password) < 8:
+-        raise HTTPException(400, "Password must contain at least 8 characters")
+-    if db.query(User).filter(User.email == data.email.lower()).first():
+-        raise HTTPException(409, "An account with this email already exists")
+-    user = User(name=data.name.strip(), email=data.email.lower(), password_hash=hash_password(data.password))
++    email = str(data.email).lower()
++    if db.query(User).filter(User.email == email).first(): raise HTTPException(409, "An account with this email already exists")
++    user = User(name=data.name.strip(), email=email, password_hash=hash_password(data.password))
+     db.add(user); db.commit(); db.refresh(user)
+-    return {"access_token": create_token(user.id), "token_type": "bearer", "user": UserOut.model_validate(user)}
+-
++    audit(db, user, "account.registered", "user", user.id); db.commit()
++    return {"access_token":create_token(user.id), "token_type":"bearer", "user":UserOut.model_validate(user)}
+ @app.post("/auth/login")
+ def login(data: LoginIn, db: Session = Depends(get_db)):
+-    user = db.query(User).filter(User.email == data.email.lower()).first()
+-    if not user or not verify_password(data.password, user.password_hash):
+-        raise HTTPException(401, "Incorrect email or password")
+-    return {"access_token": create_token(user.id), "token_type": "bearer", "user": UserOut.model_validate(user)}
+-
++    user = db.query(User).filter(User.email == str(data.email).lower()).first()
++    if not user or not verify_password(data.password, user.password_hash): raise HTTPException(401, "Incorrect email or password")
++    audit(db, user, "account.login", "user", user.id); db.commit()
++    return {"access_token":create_token(user.id), "token_type":"bearer", "user":UserOut.model_validate(user)}
+ @app.get("/auth/me", response_model=UserOut)
+-def me(user: User = Depends(current_user)):
+-    return user
++def me(user: User = Depends(current_user)): return user
+ 
+ @app.get("/bills", response_model=list[BillOut])
+-def list_bills(db: Session = Depends(get_db), user: User = Depends(current_user)):
+-    return db.query(Bill).filter(Bill.owner_id == user.id).order_by(Bill.due_date.asc()).all()
+-
++def list_bills(db: Session=Depends(get_db), user: User=Depends(current_user)):
++    return db.query(Bill).filter(Bill.owner_id==user.id).order_by(Bill.due_date.asc()).all()
+ @app.post("/bills", response_model=BillOut)
+-def create_bill(data: BillIn, db: Session = Depends(get_db), user: User = Depends(current_user)):
+-    bill = Bill(**data.model_dump(), owner_id=user.id)
+-    db.add(bill); db.commit(); db.refresh(bill); return bill
++def create_bill(data: BillIn, db: Session=Depends(get_db), user: User=Depends(current_user)):
++    bill=Bill(**data.model_dump(), owner_id=user.id); db.add(bill); db.flush(); sync_bill_cashflow(db,user,bill); audit(db,user,"bill.created","bill",bill.id); db.commit(); db.refresh(bill); return bill
++@app.patch("/bills/{bill_id}", response_model=BillOut)
++def update_bill(bill_id:int, data:BillIn, db:Session=Depends(get_db), user:User=Depends(current_user)):
++    bill=owned_or_404(db,Bill,bill_id,user)
++    previous_status=bill.status
++    for k,v in data.model_dump().items(): setattr(bill,k,v)
++    sync_bill_cashflow(db,user,bill,previous_status)
++    audit(db,user,"bill.updated","bill",bill.id); db.commit(); db.refresh(bill); return bill
++
++@app.patch("/bills/{bill_id}/status", response_model=BillOut)
++def update_bill_status(bill_id:int, data:BillStatusIn, db:Session=Depends(get_db), user:User=Depends(current_user)):
++    bill=owned_or_404(db,Bill,bill_id,user)
++    previous_status=bill.status
++    bill.status=data.status
++    sync_bill_cashflow(db,user,bill,previous_status)
++    audit(db,user,"bill.status_changed","bill",bill.id)
++    db.commit(); db.refresh(bill)
++    return bill
++@app.delete("/bills/{bill_id}")
++def delete_bill(bill_id:int, db:Session=Depends(get_db), user:User=Depends(current_user)):
++    bill=owned_or_404(db,Bill,bill_id,user); linked=db.query(CashFlowTransaction).filter(CashFlowTransaction.owner_id==user.id,CashFlowTransaction.source==f"bill:{bill.id}").first(); audit(db,user,"bill.deleted","bill",bill.id); db.delete(bill);
++    if linked: db.delete(linked)
++    db.commit(); return {"ok":True}
+ 
+ @app.get("/subscriptions", response_model=list[SubscriptionOut])
+-def list_subscriptions(db: Session = Depends(get_db), user: User = Depends(current_user)):
+-    return db.query(Subscription).filter(Subscription.owner_id == user.id).all()
+-
++def list_subscriptions(db:Session=Depends(get_db), user:User=Depends(current_user)):
++    return db.query(Subscription).filter(Subscription.owner_id==user.id).order_by(Subscription.renewal_date.asc()).all()
+ @app.post("/subscriptions", response_model=SubscriptionOut)
+-def create_subscription(data: SubscriptionIn, db: Session = Depends(get_db), user: User = Depends(current_user)):
+-    item = Subscription(**data.model_dump(), owner_id=user.id)
+-    db.add(item); db.commit(); db.refresh(item); return item
++def create_subscription(data:SubscriptionIn, db:Session=Depends(get_db), user:User=Depends(current_user)):
++    item=Subscription(**data.model_dump(), owner_id=user.id); db.add(item); db.flush(); audit(db,user,"subscription.created","subscription",item.id); db.commit(); db.refresh(item); return item
++@app.patch("/subscriptions/{item_id}", response_model=SubscriptionOut)
++def update_subscription(item_id:int,data:SubscriptionIn,db:Session=Depends(get_db),user:User=Depends(current_user)):
++    item=owned_or_404(db,Subscription,item_id,user)
++    for k,v in data.model_dump().items(): setattr(item,k,v)
++    audit(db,user,"subscription.updated","subscription",item.id); db.commit(); db.refresh(item); return item
++@app.post("/subscriptions/{item_id}/mark-paid", response_model=SubscriptionOut)
++def mark_subscription_paid(item_id:int, data:SubscriptionPaymentIn, db:Session=Depends(get_db), user:User=Depends(current_user)):
++    item=owned_or_404(db,Subscription,item_id,user)
++    period=item.renewal_date or date.today()
++    if data.period_date != period:
++        raise HTTPException(409,"The renewal date changed. Refresh the subscriptions list before recording this payment.")
++    source_key=f"sub:{item.id}:{period.isoformat()}"
++    existing=db.query(CashFlowTransaction).filter(CashFlowTransaction.owner_id==user.id,CashFlowTransaction.source==source_key).first()
++    if existing: raise HTTPException(409,"This renewal has already been recorded as paid")
++    db.add(CashFlowTransaction(owner_id=user.id,title=f"Subscription renewal: {item.name}",kind="expense",category="Subscriptions",amount=item.amount,transaction_date=date.today(),note=f"Renewal payment confirmed for {period.isoformat()}.",source=source_key))
++    item.renewal_date=advance_renewal_date(period,item.cycle)
++    audit(db,user,"subscription.renewal_paid","subscription",item.id)
++    db.commit(); db.refresh(item)
++    return item
++
++@app.post("/subscriptions/{item_id}/undo-payment", response_model=SubscriptionOut)
++def undo_subscription_payment(item_id:int, db:Session=Depends(get_db), user:User=Depends(current_user)):
++    item=owned_or_404(db,Subscription,item_id,user)
++    prefix=f"sub:{item.id}:"
++    transaction=db.query(CashFlowTransaction).filter(CashFlowTransaction.owner_id==user.id,CashFlowTransaction.source.like(f"{prefix}%")).order_by(CashFlowTransaction.id.desc()).first()
++    if not transaction: raise HTTPException(404,"No recorded renewal payment was found")
++    try: previous_date=date.fromisoformat(transaction.source[len(prefix):])
++    except ValueError: raise HTTPException(409,"The linked renewal record is invalid")
++    item.renewal_date=previous_date
++    db.delete(transaction)
++    audit(db,user,"subscription.renewal_payment_undone","subscription",item.id)
++    db.commit(); db.refresh(item)
++    return item
++
++@app.delete("/subscriptions/{item_id}")
++def delete_subscription(item_id:int,db:Session=Depends(get_db),user:User=Depends(current_user)):
++    item=owned_or_404(db,Subscription,item_id,user); audit(db,user,"subscription.deleted","subscription",item.id); db.delete(item); db.commit(); return {"ok":True}
+ 
+ @app.get("/dashboard")
+-def dashboard(db: Session = Depends(get_db), user: User = Depends(current_user)):
+-    bills = db.query(Bill).filter(Bill.owner_id == user.id).all()
+-    subs = db.query(Subscription).filter(Subscription.owner_id == user.id, Subscription.status == "Active").all()
+-    pending = [b for b in bills if b.status.lower() not in ("paid", "completed")]
+-    upcoming = [b for b in pending if b.due_date and b.due_date >= date.today()]
+-    overdue = [b for b in pending if b.due_date and b.due_date < date.today()]
+-    return {"pending_total": round(sum(b.amount for b in pending), 2), "upcoming_total": round(sum(b.amount for b in upcoming), 2), "overdue_total": round(sum(b.amount for b in overdue), 2), "active_subscriptions": len(subs), "monthly_subscription_total": round(sum(s.amount * (12 if s.cycle.lower()=="yearly" else 1) / 12 for s in subs), 2), "pending_count": len(pending), "overdue_count": len(overdue)}
++def dashboard(db:Session=Depends(get_db),user:User=Depends(current_user)):
++    bills=db.query(Bill).filter(Bill.owner_id==user.id).all(); subs=db.query(Subscription).filter(Subscription.owner_id==user.id,Subscription.status=="Active").all()
++    pending=[b for b in bills if b.status.lower() not in ("paid","completed")]; upcoming=[b for b in pending if b.due_date and b.due_date>=date.today()]; overdue=[b for b in pending if b.due_date and b.due_date<date.today()]
++    paid=[b for b in bills if b.status.lower() in ("paid","completed")]
++    return {"pending_total":round(sum(b.amount for b in pending),2),"upcoming_total":round(sum(b.amount for b in upcoming),2),"overdue_total":round(sum(b.amount for b in overdue),2),"paid_total":round(sum(b.amount for b in paid),2),"paid_count":len(paid),"active_subscriptions":len(subs),"monthly_subscription_total":round(sum(s.amount*(12 if s.cycle.lower()=="yearly" else 52 if s.cycle.lower()=="weekly" else 1)/12 for s in subs),2),"pending_count":len(pending),"overdue_count":len(overdue)}
+ 
+ @app.get("/insights")
+-def insights(db: Session = Depends(get_db), user: User = Depends(current_user)):
+-    subs = db.query(Subscription).filter(Subscription.owner_id == user.id, Subscription.status == "Active").all()
+-    bills = db.query(Bill).filter(Bill.owner_id == user.id).all()
+-    results = []
++def insights(db:Session=Depends(get_db),user:User=Depends(current_user)):
++    subs=db.query(Subscription).filter(Subscription.owner_id==user.id,Subscription.status=="Active").all(); results=[]
+     for s in subs:
+-        if s.previous_amount and s.amount > s.previous_amount:
+-            delta = s.amount - s.previous_amount
+-            results.append({"type":"price_hike","severity":"warning","title":f"{s.name} price increased","description":f"Your recurring price rose by ₹{delta:.2f} ({(delta/s.previous_amount)*100:.0f}%). Review whether the plan still fits your needs.","potential_saving":round(delta*12,2)})
+-    names = {}
+-    for s in subs:
+-        key = s.name.lower().strip()
+-        names.setdefault(key, []).append(s)
+-    for name, group in names.items():
+-        if len(group) > 1:
+-            results.append({"type":"duplicate","severity":"danger","title":f"Possible duplicate: {group[0].name}","description":"More than one active record has the same service name. Check whether both are intentional.","potential_saving":round(sum(x.amount for x in group[1:])*12,2)})
+-    if not results:
+-        results.append({"type":"tip","severity":"success","title":"Your subscriptions look organized","description":"Add previous prices and renewal dates to unlock more useful savings checks.","potential_saving":0})
++        if s.previous_amount and s.previous_amount>0 and s.amount>s.previous_amount:
++            delta=s.amount-s.previous_amount; results.append({"type":"price_hike","severity":"warning","title":f"{s.name} price increased","description":f"Recurring price rose by ₹{delta:.2f} ({delta/s.previous_amount*100:.0f}%). Review whether this plan still fits your needs.","potential_saving":round(delta*12,2)})
++    grouped={}
++    for s in subs: grouped.setdefault(s.name.casefold().strip(),[]).append(s)
++    for group in grouped.values():
++        if len(group)>1: results.append({"type":"duplicate","severity":"danger","title":f"Possible duplicate: {group[0].name}","description":"Multiple active records share this service name. Confirm whether both are intentional.","potential_saving":round(sum(x.amount for x in group[1:])*12,2)})
++    if not results: results.append({"type":"tip","severity":"success","title":"No subscription alerts found","description":"Add subscription history and renewal details to enable more comparisons. This is based on your current records.","potential_saving":0})
+     return results
+ 
+ @app.post("/uploads")
+-async def upload_file(file: UploadFile = File(...), db: Session = Depends(get_db), user: User = Depends(current_user)):
+-    allowed = {".pdf", ".txt", ".csv", ".png", ".jpg", ".jpeg", ".webp"}
+-    ext = Path(file.filename or "").suffix.lower()
+-    if ext not in allowed:
+-        raise HTTPException(415, "Upload a PDF, TXT, CSV or image file")
+-    max_bytes = int(os.getenv("MAX_UPLOAD_MB", "10")) * 1024 * 1024
+-    content = await file.read(max_bytes + 1)
+-    if len(content) > max_bytes:
+-        raise HTTPException(413, "File is larger than the upload limit")
+-    upload_dir = Path(os.getenv("UPLOAD_DIR", "./uploads")); upload_dir.mkdir(parents=True, exist_ok=True)
+-    stored = f"{user.id}_{uuid.uuid4().hex}{ext}"
+-    (upload_dir / stored).write_bytes(content)
+-    extracted = ""
+-    if ext == ".pdf":
+-        try:
+-            import io
+-            reader = PdfReader(io.BytesIO(content))
+-            extracted = "\n".join((p.extract_text() or "") for p in reader.pages)[:30000]
+-        except Exception:
+-            extracted = ""
+-    elif ext in (".txt", ".csv"):
+-        extracted = content.decode("utf-8", errors="ignore")[:30000]
+-    record = Upload(owner_id=user.id, original_name=file.filename or stored, stored_name=stored, content_type=file.content_type or "", size_bytes=len(content), extracted_text=extracted, review_status="Ready to review" if extracted else "Needs review")
+-    db.add(record); db.commit(); db.refresh(record)
+-    return {"id": record.id, "filename": record.original_name, "size_bytes": record.size_bytes, "review_status": record.review_status, "extracted_text_preview": extracted[:500]}
+-
++async def upload_file(file:UploadFile=File(...),db:Session=Depends(get_db),user:User=Depends(current_user)):
++    allowed={".pdf",".txt",".csv"}; ext=Path(file.filename or "").suffix.lower()
++    if ext not in allowed: raise HTTPException(415,"For bill extraction, upload a text-based PDF, TXT or CSV file. Scanned-image OCR is not enabled.")
++    max_bytes=int(os.getenv("MAX_UPLOAD_MB","10"))*1024*1024; content=await file.read(max_bytes+1)
++    if len(content)>max_bytes: raise HTTPException(413,"File is larger than the upload limit")
++    extracted=""
++    if ext==".pdf":
++        try: extracted="\n".join((p.extract_text() or "") for p in PdfReader(io.BytesIO(content)).pages)[:50000]
++        except Exception: raise HTTPException(400,"This PDF could not be read. Please try another PDF.")
++    else:
++        try: extracted=content.decode("utf-8-sig")[:50000]
++        except UnicodeDecodeError: raise HTTPException(400,"This file is not valid UTF-8 text. Please upload a readable CSV or TXT file.")
++    upload_dir=Path(os.getenv("UPLOAD_DIR","./uploads")); upload_dir.mkdir(parents=True,exist_ok=True); stored=f"{user.id}_{uuid.uuid4().hex}{ext}"; (upload_dir/stored).write_bytes(content)
++    fields=guess_bill_fields(extracted,file.filename or stored)
++    status="Ready to review" if extracted.strip() else "Needs manual entry"
++    record=Upload(owner_id=user.id,original_name=Path(file.filename or stored).name[:255],stored_name=stored,content_type=file.content_type or "",size_bytes=len(content),extracted_text=extracted,review_status=status)
++    db.add(record); db.flush(); audit(db,user,"document.uploaded","upload",record.id); db.commit(); db.refresh(record)
++    return {"id":record.id,"filename":record.original_name,"size_bytes":record.size_bytes,"review_status":record.review_status,"extracted_text_preview":extracted[:500],"suggested_bill":fields}
+ @app.get("/uploads")
+-def list_uploads(db: Session = Depends(get_db), user: User = Depends(current_user)):
+-    rows = db.query(Upload).filter(Upload.owner_id == user.id).order_by(Upload.uploaded_at.desc()).all()
++def list_uploads(db:Session=Depends(get_db),user:User=Depends(current_user)):
++    rows=db.query(Upload).filter(Upload.owner_id==user.id).order_by(Upload.uploaded_at.desc()).all()
+     return [{"id":x.id,"filename":x.original_name,"size_bytes":x.size_bytes,"review_status":x.review_status,"uploaded_at":x.uploaded_at.isoformat()} for x in rows]
++
++@app.get("/uploads/{upload_id}")
++def get_upload_for_review(upload_id:int,db:Session=Depends(get_db),user:User=Depends(current_user)):
++    upload=owned_or_404(db,Upload,upload_id,user)
++    return {"id":upload.id,"filename":upload.original_name,"size_bytes":upload.size_bytes,"review_status":upload.review_status,"suggested_bill":guess_bill_fields(upload.extracted_text,upload.original_name)}
++@app.post("/uploads/{upload_id}/create-bill",response_model=BillOut)
++def create_bill_from_upload(upload_id:int,data:BillIn,db:Session=Depends(get_db),user:User=Depends(current_user)):
++    upload=owned_or_404(db,Upload,upload_id,user)
++    if upload.review_status=="Bill created": raise HTTPException(409,"A bill has already been created from this upload")
++    bill=Bill(**data.model_dump(),owner_id=user.id); db.add(bill); upload.review_status="Bill created"; db.flush(); sync_bill_cashflow(db,user,bill); audit(db,user,"bill.created_from_upload","bill",bill.id); db.commit(); db.refresh(bill); return bill
++
++@app.get("/cashflow/transactions",response_model=list[TransactionOut])
++def cashflow_transactions(db:Session=Depends(get_db),user:User=Depends(current_user)):
++    return db.query(CashFlowTransaction).filter(CashFlowTransaction.owner_id==user.id).order_by(CashFlowTransaction.transaction_date.desc(),CashFlowTransaction.id.desc()).all()
++@app.post("/cashflow/transactions",response_model=TransactionOut)
++def add_transaction(data:TransactionIn,db:Session=Depends(get_db),user:User=Depends(current_user)):
++    if data.kind not in ("income","expense"): raise HTTPException(422,"kind must be income or expense")
++    row=CashFlowTransaction(**data.model_dump(),owner_id=user.id); db.add(row); db.flush(); audit(db,user,"cashflow.transaction.created","transaction",row.id); db.commit(); db.refresh(row); return row
++@app.delete("/cashflow/transactions/{transaction_id}")
++def delete_transaction(transaction_id:int,db:Session=Depends(get_db),user:User=Depends(current_user)):
++    row=owned_or_404(db,CashFlowTransaction,transaction_id,user)
++    if row.source.startswith(("bill:", "sub:")): raise HTTPException(409,"This expense is linked to a confirmed bill or subscription payment. Undo that payment from its record instead.")
++    audit(db,user,"cashflow.transaction.deleted","transaction",row.id); db.delete(row); db.commit(); return {"ok":True}
++@app.get("/cashflow/summary")
++def cashflow_summary(db:Session=Depends(get_db),user:User=Depends(current_user)):
++    rows=db.query(CashFlowTransaction).filter(CashFlowTransaction.owner_id==user.id).all(); months=[]
++    today=date.today()
++    for offset in range(5,-1,-1):
++        month=today.month-offset; year=today.year
++        while month<=0: month+=12; year-=1
++        inc=sum(x.amount for x in rows if x.kind=="income" and x.transaction_date.year==year and x.transaction_date.month==month)
++        exp=sum(x.amount for x in rows if x.kind=="expense" and x.transaction_date.year==year and x.transaction_date.month==month)
++        months.append({"month":f"{year}-{month:02d}","income":round(inc,2),"expenses":round(exp,2),"net":round(inc-exp,2)})
++    income=sum(x.amount for x in rows if x.kind=="income"); expenses=sum(x.amount for x in rows if x.kind=="expense")
++    return {"total_income":round(income,2),"total_expenses":round(expenses,2),"net_cash_flow":round(income-expenses,2),"savings_rate":round((income-expenses)/income*100,1) if income else None,"months":months}
++@app.get("/audit-logs")
++def audit_logs(db:Session=Depends(get_db),user:User=Depends(current_user)):
++    rows=db.query(AuditLog).filter(AuditLog.owner_id==user.id).order_by(AuditLog.created_at.desc()).limit(100).all()
++    return [{"action":x.action,"entity_type":x.entity_type,"entity_id":x.entity_id,"created_at":x.created_at.isoformat()} for x in rows]
+--- a/backend/app/models.py
++++ b/backend/app/models.py
+@@ -13,6 +13,7 @@
+     bills = relationship("Bill", back_populates="owner", cascade="all, delete-orphan")
+     subscriptions = relationship("Subscription", back_populates="owner", cascade="all, delete-orphan")
+     uploads = relationship("Upload", back_populates="owner", cascade="all, delete-orphan")
++    transactions = relationship("CashFlowTransaction", back_populates="owner", cascade="all, delete-orphan")
+ 
+ class Bill(Base):
+     __tablename__ = "bills"
+@@ -51,3 +52,26 @@
+     review_status: Mapped[str] = mapped_column(String(40), default="Needs review")
+     uploaded_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+     owner = relationship("User", back_populates="uploads")
++
++class CashFlowTransaction(Base):
++    __tablename__ = "cashflow_transactions"
++    id: Mapped[int] = mapped_column(Integer, primary_key=True)
++    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
++    title: Mapped[str] = mapped_column(String(180))
++    kind: Mapped[str] = mapped_column(String(20))  # income | expense
++    category: Mapped[str] = mapped_column(String(80), default="Other")
++    amount: Mapped[float] = mapped_column(Float)
++    transaction_date: Mapped[date] = mapped_column(Date, default=date.today)
++    note: Mapped[str] = mapped_column(Text, default="")
++    source: Mapped[str] = mapped_column(String(30), default="manual")
++    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
++    owner = relationship("User", back_populates="transactions")
++
++class AuditLog(Base):
++    __tablename__ = "audit_logs"
++    id: Mapped[int] = mapped_column(Integer, primary_key=True)
++    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
++    action: Mapped[str] = mapped_column(String(80))
++    entity_type: Mapped[str] = mapped_column(String(50), default="")
++    entity_id: Mapped[str] = mapped_column(String(80), default="")
++    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+--- a/backend/app/schemas.py
++++ b/backend/app/schemas.py
+@@ -1,14 +1,18 @@
+-from datetime import date, datetime
+-from pydantic import BaseModel, EmailStr, ConfigDict
++from datetime import date
++from typing import Literal
++from pydantic import BaseModel, EmailStr, ConfigDict, Field
++
+ 
+ class RegisterIn(BaseModel):
+-    name: str
++    name: str = Field(min_length=2, max_length=120)
+     email: EmailStr
+-    password: str
++    password: str = Field(min_length=8, max_length=128)
++
+ 
+ class LoginIn(BaseModel):
+     email: EmailStr
+-    password: str
++    password: str = Field(min_length=1, max_length=128)
++
+ 
+ class UserOut(BaseModel):
+     id: int
+@@ -16,27 +20,54 @@
+     email: EmailStr
+     model_config = ConfigDict(from_attributes=True)
+ 
++
+ class BillIn(BaseModel):
+-    title: str
+-    provider: str = ""
+-    amount: float
++    title: str = Field(min_length=1, max_length=180)
++    provider: str = Field(default="", max_length=180)
++    amount: float = Field(gt=0, allow_inf_nan=False)
+     due_date: date | None = None
+-    status: str = "Pending"
+-    category: str = "Other"
+-    note: str = ""
++    status: Literal["Pending", "Paid", "Overdue"] = "Pending"
++    category: str = Field(default="Other", max_length=80)
++    note: str = Field(default="", max_length=2000)
++
+ 
+ class BillOut(BillIn):
+     id: int
+     model_config = ConfigDict(from_attributes=True)
+ 
++
++class BillStatusIn(BaseModel):
++    status: Literal["Pending", "Paid", "Overdue"]
++
++
+ class SubscriptionIn(BaseModel):
+-    name: str
+-    amount: float
+-    cycle: str = "Monthly"
++    name: str = Field(min_length=1, max_length=180)
++    amount: float = Field(gt=0, allow_inf_nan=False)
++    cycle: Literal["Weekly", "Monthly", "Quarterly", "Yearly"] = "Monthly"
+     renewal_date: date | None = None
+-    previous_amount: float | None = None
+-    status: str = "Active"
++    previous_amount: float | None = Field(default=None, ge=0, allow_inf_nan=False)
++    status: Literal["Active", "Paused", "Cancelled"] = "Active"
++
+ 
+ class SubscriptionOut(SubscriptionIn):
+     id: int
+     model_config = ConfigDict(from_attributes=True)
++
++
++class TransactionIn(BaseModel):
++    title: str = Field(min_length=1, max_length=180)
++    kind: Literal["income", "expense"]
++    category: str = Field(default="Other", max_length=80)
++    amount: float = Field(gt=0, allow_inf_nan=False)
++    transaction_date: date = Field(default_factory=date.today)
++    note: str = Field(default="", max_length=1000)
++
++
++class TransactionOut(TransactionIn):
++    id: int
++    source: str
++    model_config = ConfigDict(from_attributes=True)
++
++
++class SubscriptionPaymentIn(BaseModel):
++    period_date: date
+--- a/backend/app/security.py
++++ b/backend/app/security.py
+@@ -1,37 +1,95 @@
++"""Authentication helpers using the Python standard library.
++
++New passwords use PBKDF2-HMAC-SHA256. Legacy bcrypt hashes created by older
++BillWise versions remain verifiable when the bcrypt package is installed.
++JWTs remain HS256-compatible with the previous python-jose implementation.
++"""
+ import os
++import base64
++import hashlib
++import hmac
++import json
++import secrets
+ from datetime import datetime, timedelta, timezone
+-from jose import jwt, JWTError
+-from passlib.context import CryptContext
++
+ from fastapi import Depends, HTTPException
+ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+ from sqlalchemy.orm import Session
++
+ from .database import get_db
+ from .models import User
+ 
+ SECRET_KEY = os.getenv("JWT_SECRET", "local-development-secret-change-before-deploy")
++if os.getenv("ENVIRONMENT", "development").lower() == "production" and SECRET_KEY == "local-development-secret-change-before-deploy":
++    raise RuntimeError("JWT_SECRET must be configured with a strong secret in production")
+ ALGORITHM = "HS256"
+-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
++PBKDF2_ITERATIONS = 310_000
+ bearer_scheme = HTTPBearer(auto_error=False)
+ 
++
++def _b64encode(value: bytes) -> str:
++    return base64.urlsafe_b64encode(value).rstrip(b"=").decode("ascii")
++
++
++def _b64decode(value: str) -> bytes:
++    return base64.urlsafe_b64decode(value + "=" * (-len(value) % 4))
++
++
+ def hash_password(password: str) -> str:
+-    return pwd_context.hash(password)
++    salt = secrets.token_bytes(16)
++    digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, PBKDF2_ITERATIONS)
++    return f"pbkdf2_sha256${PBKDF2_ITERATIONS}${_b64encode(salt)}${_b64encode(digest)}"
++
+ 
+ def verify_password(password: str, hashed: str) -> bool:
+-    return pwd_context.verify(password, hashed)
++    try:
++        if hashed.startswith("pbkdf2_sha256$"):
++            _, iterations, salt, expected = hashed.split("$", 3)
++            actual = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), _b64decode(salt), int(iterations))
++            return hmac.compare_digest(actual, _b64decode(expected))
++        if hashed.startswith(("$2a$", "$2b$", "$2y$")):
++            try:
++                import bcrypt
++                return bcrypt.checkpw(password.encode("utf-8"), hashed.encode("utf-8"))
++            except ImportError:
++                return False
++    except (ValueError, TypeError, UnicodeError):
++        return False
++    return False
++
+ 
+ def create_token(user_id: int) -> str:
+-    payload = {"sub": str(user_id), "exp": datetime.now(timezone.utc) + timedelta(days=7)}
+-    return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
++    now = datetime.now(timezone.utc)
++    header = {"alg": ALGORITHM, "typ": "JWT"}
++    payload = {"sub": str(user_id), "iat": int(now.timestamp()), "exp": int((now + timedelta(days=7)).timestamp())}
++    signing_input = f"{_b64encode(json.dumps(header, separators=(',', ':')).encode())}.{_b64encode(json.dumps(payload, separators=(',', ':')).encode())}"
++    signature = hmac.new(SECRET_KEY.encode("utf-8"), signing_input.encode("ascii"), hashlib.sha256).digest()
++    return f"{signing_input}.{_b64encode(signature)}"
++
++
++def _decode_token(token: str) -> dict:
++    header_part, payload_part, signature_part = token.split(".")
++    signing_input = f"{header_part}.{payload_part}"
++    expected = hmac.new(SECRET_KEY.encode("utf-8"), signing_input.encode("ascii"), hashlib.sha256).digest()
++    if not hmac.compare_digest(expected, _b64decode(signature_part)):
++        raise ValueError("Invalid token signature")
++    header = json.loads(_b64decode(header_part))
++    payload = json.loads(_b64decode(payload_part))
++    if header.get("alg") != ALGORITHM:
++        raise ValueError("Unsupported token algorithm")
++    if int(payload.get("exp", 0)) <= int(datetime.now(timezone.utc).timestamp()):
++        raise ValueError("Expired token")
++    return payload
++
+ 
+ def current_user(credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme), db: Session = Depends(get_db)):
+-    token = credentials.credentials if credentials else None
+     error = HTTPException(status_code=401, detail="Invalid or expired session", headers={"WWW-Authenticate": "Bearer"})
+     try:
+-        if not token:
++        if not credentials or not credentials.credentials:
+             raise error
+-        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
++        payload = _decode_token(credentials.credentials)
+         user_id = int(payload.get("sub"))
+-    except (JWTError, TypeError, ValueError):
++    except (ValueError, TypeError, KeyError, json.JSONDecodeError):
+         raise error
+     user = db.query(User).filter(User.id == user_id).first()
+     if not user:
+--- a/backend/requirements.txt
++++ b/backend/requirements.txt
+@@ -2,9 +2,9 @@
+ uvicorn[standard]>=0.34.0,<1.0.0
+ sqlalchemy>=2.0.38,<3.0.0
+ pydantic[email]>=2.12.0,<3.0.0
+-passlib[bcrypt]>=1.7.4,<2.0.0
+-bcrypt>=4.3.0,<5.0.0
+-python-jose[cryptography]>=3.3.0,<4.0.0
+ python-multipart>=0.0.20,<1.0.0
+ pypdf>=5.3.1,<7.0.0
+ python-dotenv>=1.0.1,<2.0.0
++psycopg[binary]>=3.2.10,<4.0.0
++
++bcrypt>=4.3.0,<5.0.0
+--- a/frontend/src/App.jsx
++++ b/frontend/src/App.jsx
+@@ -1,6 +1,6 @@
+ import React, { useEffect, useMemo, useRef, useState } from 'react';
+ import {
+-  LayoutDashboard, UploadCloud, ReceiptText, Repeat2, Wallet, ClipboardCheck,
++  LayoutDashboard, UploadCloud, ReceiptText, Repeat2, Wallet, ClipboardCheck, MessageCircle,
+   CalendarDays, Sparkles, Bell, Settings, Search, Menu, X, ChevronDown,
+   ArrowUpRight, ArrowDownRight, Clock3, FileText, ShieldCheck, Plus, Check,
+   AlertTriangle, CircleHelp, LogOut, Eye, EyeOff, Languages, Trash2, Zap,
+@@ -9,18 +9,20 @@
+ 
+ const API = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000';
+ const dict = {
+-  en: {upload:'Upload Center',dashboard:'Dashboard',bills:'My Bills',subs:'Subscriptions',recover:'Money to recover',approval:'Waiting approval',deadlines:'Deadlines',insights:'AI Savings',notifications:'Notifications',settings:'Settings',welcome:'Your money, under control.',uploadTitle:'Start by uploading your bills',uploadSub:'Drop invoices, receipts or renewal emails here. BillWise will organize the details and help you spot what needs attention.',browse:'Browse files',supported:'PDF, CSV, TXT, PNG or JPG · up to 10 MB',overview:'Your financial overview',upcoming:'Upcoming payments',monthly:'Monthly subscriptions',overdue:'Overdue bills',active:'Active subscriptions',recent:'Recent activity',viewAll:'View all',quick:'Quick actions',addBill:'Add a bill',addSub:'Add subscription',aiTitle:'Your AI money assistant',aiSub:'Practical ways to keep more of your money.',uploadFirst:'Upload a bill to get started',logout:'Log out',login:'Log in',register:'Create account',email:'Email address',password:'Password',name:'Full name',demo:'Explore demo',continue:'Continue',search:'Search bills, subscriptions…',empty:'Nothing here yet',save:'Save',cancel:'Cancel',due:'Due date',amount:'Amount',status:'Status',service:'Service / provider',language:'Language'},
+-  hi: {upload:'फ़ाइलें अपलोड करें',dashboard:'डैशबोर्ड',bills:'मेरे बिल',subs:'सब्सक्रिप्शन',recover:'वापस मिलने वाली राशि',approval:'अनुमति की प्रतीक्षा',deadlines:'समय-सीमाएँ',insights:'AI बचत सुझाव',notifications:'सूचनाएँ',settings:'सेटिंग्स',welcome:'आपका पैसा, आपके नियंत्रण में।',uploadTitle:'अपने बिल अपलोड करके शुरू करें',uploadSub:'बिल, रसीदें या रिन्यूअल ईमेल यहाँ डालें। BillWise जानकारी व्यवस्थित करेगा और ज़रूरी चीज़ें बताएगा।',browse:'फ़ाइल चुनें',supported:'PDF, CSV, TXT, PNG या JPG · अधिकतम 10 MB',overview:'आपकी वित्तीय स्थिति',upcoming:'आगामी भुगतान',monthly:'मासिक सब्सक्रिप्शन',overdue:'बकाया बिल',active:'सक्रिय सब्सक्रिप्शन',recent:'हाल की गतिविधि',viewAll:'सभी देखें',quick:'त्वरित कार्य',addBill:'बिल जोड़ें',addSub:'सब्सक्रिप्शन जोड़ें',aiTitle:'आपका AI मनी असिस्टेंट',aiSub:'अपनी बचत बढ़ाने के आसान सुझाव।',uploadFirst:'शुरू करने के लिए बिल अपलोड करें',logout:'लॉग आउट',login:'लॉग इन',register:'खाता बनाएँ',email:'ईमेल पता',password:'पासवर्ड',name:'पूरा नाम',demo:'डेमो देखें',continue:'आगे बढ़ें',search:'बिल और सब्सक्रिप्शन खोजें…',empty:'अभी यहाँ कुछ नहीं है',save:'सेव करें',cancel:'रद्द करें',due:'अंतिम तारीख',amount:'राशि',status:'स्थिति',service:'सेवा / प्रदाता',language:'भाषा'},
+-  mr: {upload:'फाइल अपलोड',dashboard:'डॅशबोर्ड',bills:'माझी बिले',subs:'सबस्क्रिप्शन्स',recover:'परत मिळणारे पैसे',approval:'मंजुरीच्या प्रतीक्षेत',deadlines:'अंतिम तारखा',insights:'AI बचत सूचना',notifications:'सूचना',settings:'सेटिंग्ज',welcome:'तुमचे पैसे, तुमच्या नियंत्रणात.',uploadTitle:'तुमची बिले अपलोड करून सुरुवात करा',uploadSub:'बिले, पावत्या किंवा नूतनीकरण ईमेल येथे टाका. BillWise माहिती व्यवस्थित करेल आणि लक्ष देण्यासारख्या गोष्टी दाखवेल.',browse:'फाइल निवडा',supported:'PDF, CSV, TXT, PNG किंवा JPG · कमाल 10 MB',overview:'तुमचा आर्थिक आढावा',upcoming:'आगामी पेमेंट्स',monthly:'मासिक सबस्क्रिप्शन्स',overdue:'थकित बिले',active:'सक्रिय सबस्क्रिप्शन्स',recent:'अलीकडील हालचाली',viewAll:'सर्व पहा',quick:'जलद कृती',addBill:'बिल जोडा',addSub:'सबस्क्रिप्शन जोडा',aiTitle:'तुमचा AI मनी असिस्टंट',aiSub:'अधिक बचत करण्यासाठी सोप्या सूचना.',uploadFirst:'सुरुवात करण्यासाठी बिल अपलोड करा',logout:'लॉग आउट',login:'लॉग इन',register:'खाते तयार करा',email:'ईमेल पत्ता',password:'पासवर्ड',name:'पूर्ण नाव',demo:'डेमो पहा',continue:'पुढे जा',search:'बिले आणि सबस्क्रिप्शन्स शोधा…',empty:'अजून काहीही नाही',save:'जतन करा',cancel:'रद्द करा',due:'अंतिम तारीख',amount:'रक्कम',status:'स्थिती',service:'सेवा / प्रदाता',language:'भाषा'}
++  en: {upload:'Upload Center',dashboard:'Dashboard',cashflow:'Cash Flow',bills:'My Bills',subs:'Subscriptions',recover:'Money to recover',approval:'Waiting approval',deadlines:'Deadlines',insights:'AI Savings',notifications:'Notifications',settings:'Settings',agent:'AI Assistant',welcome:'Your money, under control.',uploadTitle:'Start by uploading your bills',uploadSub:'Drop invoices, receipts or renewal emails here. BillWise will organize the details and help you spot what needs attention.',browse:'Browse files',supported:'Text-based PDF, CSV or TXT · up to 10 MB',overview:'Your financial overview',upcoming:'Upcoming payments',monthly:'Monthly subscriptions',overdue:'Overdue bills',active:'Active subscriptions',recent:'Recent activity',viewAll:'View all',quick:'Quick actions',addBill:'Add a bill',addSub:'Add subscription',aiTitle:'Your AI money assistant',aiSub:'Practical ways to keep more of your money.',uploadFirst:'Upload a bill to get started',logout:'Log out',login:'Log in',register:'Create account',email:'Email address',password:'Password',name:'Full name',demo:'Explore demo',continue:'Continue',search:'Search bills, subscriptions…',empty:'Nothing here yet',save:'Save',cancel:'Cancel',due:'Due date',amount:'Amount',status:'Status',service:'Service / provider',language:'Language'},
++  hi: {upload:'फ़ाइलें अपलोड करें',dashboard:'डैशबोर्ड',cashflow:'कैश फ्लो',bills:'मेरे बिल',subs:'सब्सक्रिप्शन',recover:'वापस मिलने वाली राशि',approval:'अनुमति की प्रतीक्षा',deadlines:'समय-सीमाएँ',insights:'AI बचत सुझाव',notifications:'सूचनाएँ',settings:'सेटिंग्स',welcome:'आपका पैसा, आपके नियंत्रण में।',uploadTitle:'अपने बिल अपलोड करके शुरू करें',uploadSub:'बिल, रसीदें या रिन्यूअल ईमेल यहाँ डालें। BillWise जानकारी व्यवस्थित करेगा और ज़रूरी चीज़ें बताएगा।',browse:'फ़ाइल चुनें',supported:'टेक्स्ट PDF, CSV या TXT · अधिकतम 10 MB',overview:'आपकी वित्तीय स्थिति',upcoming:'आगामी भुगतान',monthly:'मासिक सब्सक्रिप्शन',overdue:'बकाया बिल',active:'सक्रिय सब्सक्रिप्शन',recent:'हाल की गतिविधि',viewAll:'सभी देखें',quick:'त्वरित कार्य',addBill:'बिल जोड़ें',addSub:'सब्सक्रिप्शन जोड़ें',aiTitle:'आपका AI मनी असिस्टेंट',aiSub:'अपनी बचत बढ़ाने के आसान सुझाव।',uploadFirst:'शुरू करने के लिए बिल अपलोड करें',logout:'लॉग आउट',login:'लॉग इन',register:'खाता बनाएँ',email:'ईमेल पता',password:'पासवर्ड',name:'पूरा नाम',demo:'डेमो देखें',continue:'आगे बढ़ें',search:'बिल और सब्सक्रिप्शन खोजें…',empty:'अभी यहाँ कुछ नहीं है',save:'सेव करें',cancel:'रद्द करें',due:'अंतिम तारीख',amount:'राशि',status:'स्थिति',service:'सेवा / प्रदाता',language:'भाषा'},
++  mr: {upload:'फाइल अपलोड',dashboard:'डॅशबोर्ड',cashflow:'रोख प्रवाह',bills:'माझी बिले',subs:'सबस्क्रिप्शन्स',recover:'परत मिळणारे पैसे',approval:'मंजुरीच्या प्रतीक्षेत',deadlines:'अंतिम तारखा',insights:'AI बचत सूचना',notifications:'सूचना',settings:'सेटिंग्ज',welcome:'तुमचे पैसे, तुमच्या नियंत्रणात.',uploadTitle:'तुमची बिले अपलोड करून सुरुवात करा',uploadSub:'बिले, पावत्या किंवा नूतनीकरण ईमेल येथे टाका. BillWise माहिती व्यवस्थित करेल आणि लक्ष देण्यासारख्या गोष्टी दाखवेल.',browse:'फाइल निवडा',supported:'टेक्स्ट PDF, CSV किंवा TXT · कमाल 10 MB',overview:'तुमचा आर्थिक आढावा',upcoming:'आगामी पेमेंट्स',monthly:'मासिक सबस्क्रिप्शन्स',overdue:'थकित बिले',active:'सक्रिय सबस्क्रिप्शन्स',recent:'अलीकडील हालचाली',viewAll:'सर्व पहा',quick:'जलद कृती',addBill:'बिल जोडा',addSub:'सबस्क्रिप्शन जोडा',aiTitle:'तुमचा AI मनी असिस्टंट',aiSub:'अधिक बचत करण्यासाठी सोप्या सूचना.',uploadFirst:'सुरुवात करण्यासाठी बिल अपलोड करा',logout:'लॉग आउट',login:'लॉग इन',register:'खाते तयार करा',email:'ईमेल पत्ता',password:'पासवर्ड',name:'पूर्ण नाव',demo:'डेमो पहा',continue:'पुढे जा',search:'बिले आणि सबस्क्रिप्शन्स शोधा…',empty:'अजून काहीही नाही',save:'जतन करा',cancel:'रद्द करा',due:'अंतिम तारीख',amount:'रक्कम',status:'स्थिती',service:'सेवा / प्रदाता',language:'भाषा'}
+ };
+ const nav = [
+   {id:'upload',icon:UploadCloud,key:'upload',group:'WORKSPACE'},
+   {id:'dashboard',icon:LayoutDashboard,key:'dashboard',group:'WORKSPACE'},
++  {id:'cashflow',icon:Wallet,key:'cashflow',group:'WORKSPACE'},
+   {id:'bills',icon:ReceiptText,key:'bills',group:'MANAGE'},
+   {id:'subs',icon:Repeat2,key:'subs',group:'MANAGE'},
+   {id:'recover',icon:Wallet,key:'recover',group:'MANAGE',count:'2'},
+   {id:'approval',icon:ClipboardCheck,key:'approval',group:'MANAGE',count:'1'},
+   {id:'deadlines',icon:CalendarDays,key:'deadlines',group:'MANAGE'},
++  {id:'agent',icon:MessageCircle,key:'agent',group:'INTELLIGENCE'},
+   {id:'insights',icon:Sparkles,key:'insights',group:'INTELLIGENCE'},
+   {id:'notifications',icon:Bell,key:'notifications',group:'INTELLIGENCE'},
+   {id:'settings',icon:Settings,key:'settings',group:'PREFERENCES'}
+@@ -49,14 +51,14 @@
+ }
+ 
+ function App() {
+-  const [token,setToken]=useState(localStorage.getItem('bw_token')||''),[demo,setDemo]=useState(localStorage.getItem('bw_demo')==='true'),[user,setUser]=useState(()=>localStorage.getItem('bw_demo')==='true'?{name:'Aditya',email:'demo@billwise.ai'}:null),[page,setPage]=useState(localStorage.getItem('bw_page')||'upload'),[lang,setLang]=useState(localStorage.getItem('bw_lang')||'en'),[mobile,setMobile]=useState(false),[bills,setBills]=useState(()=>localStorage.getItem('bw_demo')==='true'?demoBills:[]),[subs,setSubs]=useState(()=>localStorage.getItem('bw_demo')==='true'?demoSubs:[]),[uploads,setUploads]=useState(()=>{try{return JSON.parse(localStorage.getItem('bw_demo_uploads')||'[]')}catch{return []}}),[insights,setInsights]=useState(()=>localStorage.getItem('bw_demo')==='true'?[{type:'price_hike',severity:'warning',title:'Netflix price increased',description:'Your plan moved from ₹499 to ₹649 per month. Review whether you still need this tier.',potential_saving:1800},{type:'duplicate',severity:'danger',title:'Possible duplicate storage plan',description:'Google One and Cloud Storage may overlap. Check whether both are needed.',potential_saving:2388}]:[]),[toast,setToast]=useState(''),[query,setQuery]=useState(''),[modal,setModal]=useState(''),[saving,setSaving]=useState(false),[drag,setDrag]=useState(false);
++  const [token,setToken]=useState(localStorage.getItem('bw_token')||''),[demo,setDemo]=useState(localStorage.getItem('bw_demo')==='true'),[user,setUser]=useState(()=>localStorage.getItem('bw_demo')==='true'?{name:'Aditya',email:'demo@billwise.ai'}:null),[page,setPage]=useState(localStorage.getItem('bw_page')||'upload'),[lang,setLang]=useState(localStorage.getItem('bw_lang')||'en'),[mobile,setMobile]=useState(false),[bills,setBills]=useState(()=>localStorage.getItem('bw_demo')==='true'?demoBills:[]),[subs,setSubs]=useState(()=>localStorage.getItem('bw_demo')==='true'?demoSubs:[]),[uploads,setUploads]=useState(()=>{try{return JSON.parse(localStorage.getItem('bw_demo_uploads')||'[]')}catch{return []}}),[insights,setInsights]=useState(()=>localStorage.getItem('bw_demo')==='true'?[{type:'price_hike',severity:'warning',title:'Netflix price increased',description:'Your plan moved from ₹499 to ₹649 per month. Review whether you still need this tier.',potential_saving:1800},{type:'duplicate',severity:'danger',title:'Possible duplicate storage plan',description:'Google One and Cloud Storage may overlap. Check whether both are needed.',potential_saving:2388}]:[]),[toast,setToast]=useState(''),[query,setQuery]=useState(''),[modal,setModal]=useState(''),[saving,setSaving]=useState(false),[reviewUpload,setReviewUpload]=useState(null),[drag,setDrag]=useState(false),[transactions,setTransactions]=useState([]),[cashSummary,setCashSummary]=useState({total_income:0,total_expenses:0,net_cash_flow:0,months:[]});
+   const fileRef=useRef(null),t=dict[lang];
+   const headers=token?{Authorization:`Bearer ${token}`}:{};
+   const notify=msg=>{setToast(msg);setTimeout(()=>setToast(''),3200)};
+   function auth(tok,u){localStorage.setItem('bw_token',tok);localStorage.removeItem('bw_demo');localStorage.removeItem('bw_demo_uploads');setToken(tok);setUser(u);setDemo(false);setPage('upload');}
+-  function startDemo(){localStorage.setItem('bw_demo','true');setDemo(true);setUser({name:'Aditya',email:'demo@billwise.ai'});setBills(demoBills);setSubs(demoSubs);setInsights([{type:'price_hike',severity:'warning',title:'Netflix price increased',description:'Your plan moved from ₹499 to ₹649 per month. Review whether you still need this tier.',potential_saving:1800},{type:'duplicate',severity:'danger',title:'Possible duplicate storage plan',description:'Google One and Cloud Storage may overlap. Check whether both are needed.',potential_saving:2388}]);setUploads([]);setPage('upload');}
++  function startDemo(){localStorage.setItem('bw_demo','true');setDemo(true);setUser({name:'Aditya',email:'demo@billwise.ai'});setBills(demoBills);setSubs(demoSubs);setInsights([{type:'price_hike',severity:'warning',title:'Netflix price increased',description:'Your plan moved from ₹499 to ₹649 per month. Review whether you still need this tier.',potential_saving:1800},{type:'duplicate',severity:'danger',title:'Possible duplicate storage plan',description:'Google One and Cloud Storage may overlap. Check whether both are needed.',potential_saving:2388}]);setUploads([]);setTransactions([{id:1,title:'Monthly salary',kind:'income',category:'Salary',amount:45000,transaction_date:new Date().toISOString().slice(0,10),source:'demo'},{id:2,title:'Household expenses',kind:'expense',category:'Household',amount:12000,transaction_date:new Date().toISOString().slice(0,10),source:'demo'}]);setCashSummary({total_income:45000,total_expenses:12000,net_cash_flow:33000,months:[]});setPage('upload');}
+   function logout(){localStorage.removeItem('bw_token');localStorage.removeItem('bw_demo');localStorage.removeItem('bw_demo_uploads');localStorage.removeItem('bw_page');setToken('');setUser(null);setDemo(false);setBills([]);setSubs([]);setUploads([]);}
+-  async function loadData(){if(!token)return;try{const [b,s,i,u]=await Promise.all(['/bills','/subscriptions','/insights','/uploads'].map(p=>fetch(API+p,{headers})));if([b,s,i,u].some(x=>x.status===401)){logout();return;}setBills(await b.json());setSubs(await s.json());setInsights(await i.json());setUploads(await u.json());}catch{notify('Could not connect to the server. Is the backend running?');}}
++  async function loadData(){if(!token)return;try{const paths=['/bills','/subscriptions','/insights','/uploads','/cashflow/transactions','/cashflow/summary'];const rs=await Promise.all(paths.map(p=>fetch(API+p,{headers})));if(rs.some(x=>x.status===401)){logout();return;}const data=await Promise.all(rs.map(x=>x.json()));if(rs.some(x=>!x.ok))throw new Error('One or more account data requests failed');setBills(data[0]);setSubs(data[1]);setInsights(data[2]);setUploads(data[3]);setTransactions(data[4]);setCashSummary(data[5]);}catch(e){notify(e.message||'Could not connect to the server.');}}
+   useEffect(()=>{if(token){fetch(API+'/auth/me',{headers}).then(r=>r.ok?r.json():Promise.reject()).then(u=>{setUser(u);loadData()}).catch(()=>logout())}},[token]);
+   useEffect(()=>{if(user)localStorage.setItem('bw_page',page)},[page,user]);
+   useEffect(()=>{localStorage.setItem('bw_lang',lang)},[lang]);
+@@ -65,35 +67,140 @@
+   const overdue=pending.filter(b=>b.due_date&&new Date(b.due_date+'T00:00:00')<new Date());
+   const upcoming=pending.filter(b=>b.due_date&&new Date(b.due_date+'T00:00:00')>=new Date());
+   const filteredBills=bills.filter(b=>(b.title+' '+b.provider+' '+b.category).toLowerCase().includes(query.toLowerCase()));
+-  async function uploadFiles(list){for(const file of list){if(demo){const item={id:Date.now()+Math.random(),filename:file.name,size_bytes:file.size,review_status:'Demo · ready to review'};setUploads(x=>{const next=[item,...x];localStorage.setItem('bw_demo_uploads',JSON.stringify(next));return next;});continue;}if(!token){notify('Please sign in first.');return;}const fd=new FormData();fd.append('file',file);try{const r=await fetch(API+'/uploads',{method:'POST',headers,body:fd});const d=await r.json();if(!r.ok)throw new Error(d.detail||'Upload failed');setUploads(x=>[d,...x]);notify(`${file.name} uploaded successfully`);}catch(e){notify(e.message);}}}
+-  async function addRecord(e){e.preventDefault();const form=new FormData(e.currentTarget),payload=Object.fromEntries(form.entries());payload.amount=Number(payload.amount);for(const key of ['due_date','renewal_date','previous_amount']){if(payload[key]==='')payload[key]=null;}if(payload.previous_amount!==undefined&&payload.previous_amount!==null)payload.previous_amount=Number(payload.previous_amount);if(demo){if(modal==='bill')setBills(x=>[{...payload,id:Date.now()},...x]);else setSubs(x=>[{...payload,id:Date.now(),status:'Active'},...x]);setModal('');notify('Added to your demo workspace');return;}setSaving(true);try{const endpoint=modal==='bill'?'/bills':'/subscriptions';const r=await fetch(API+endpoint,{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify(payload)});const d=await r.json();if(!r.ok)throw new Error(d.detail||'Could not save');await loadData();setModal('');notify('Saved successfully');}catch(e){notify(e.message)}finally{setSaving(false)}}
++  async function uploadFiles(list){
++    for(const file of list){
++      if(demo){const item={id:Date.now()+Math.random(),filename:file.name,size_bytes:file.size,review_status:'Demo · ready to review'};setUploads(x=>{const next=[item,...x];localStorage.setItem('bw_demo_uploads',JSON.stringify(next));return next;});notify('Demo upload saved locally. Sign in to extract and save bills.');continue;}
++      if(!token){notify('Please sign in first.');return;}
++      const fd=new FormData();fd.append('file',file);
++      try{
++        const r=await fetch(API+'/uploads',{method:'POST',headers,body:fd});
++        const d=await r.json();
++        if(!r.ok)throw new Error(d.detail||'Upload failed');
++        setUploads(x=>[d,...x]);
++        setReviewUpload({id:d.id,filename:d.filename,...(d.suggested_bill||{}),amount:d.suggested_bill?.amount??'',due_date:d.suggested_bill?.due_date||'',title:d.suggested_bill?.title||file.name.replace(/\.[^.]+$/,'') ,provider:d.suggested_bill?.provider||'',category:d.suggested_bill?.category||'Other',status:'Pending',note:`Created from uploaded document #${d.id}`});
++        notify('Document uploaded. Review the extracted details before saving.');
++        break;
++      }catch(e){notify(e.message);}
++    }
++  }
++  async function reopenUploadReview(uploadId){
++    if(demo){notify('Demo uploads are preview-only. Upload a bill after creating an account to extract it.');return;}
++    try{
++      const r=await fetch(`${API}/uploads/${uploadId}`,{headers});const d=await r.json();
++      if(!r.ok)throw new Error(d.detail||'Could not load uploaded document');
++      const suggested=d.suggested_bill||{};
++      setReviewUpload({id:d.id,filename:d.filename,...suggested,amount:suggested.amount??'',due_date:suggested.due_date||'',title:suggested.title||d.filename.replace(/\.[^.]+$/,''),provider:suggested.provider||'',category:suggested.category||'Other',status:'Pending',note:`Created from uploaded document #${d.id}`});
++    }catch(e){notify(e.message);}
++  }
++  async function saveReviewedBill(payload){
++    if(demo){setBills(x=>[{...payload,id:Date.now()},...x]);setReviewUpload(null);notify('Bill added to demo workspace');return;}
++    setSaving(true);
++    try{
++      const body={...payload,amount:Number(payload.amount),due_date:payload.due_date||null};
++      const r=await fetch(`${API}/uploads/${reviewUpload.id}/create-bill`,{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify(body)});
++      const d=await r.json();if(!r.ok)throw new Error(d.detail||'Could not save the extracted bill');
++      setReviewUpload(null);await loadData();notify('Bill saved. It is now available in My Bills and your dashboard.');
++    }catch(e){notify(e.message);}finally{setSaving(false);}
++  }
++  async function changeBillStatus(bill,nextStatus){
++    if(demo){setBills(rows=>rows.map(x=>x.id===bill.id?{...x,status:nextStatus}:x));notify(nextStatus==='Paid'?'Bill marked as paid.':'Bill moved back to pending.');return;}
++    try{
++      const r=await fetch(`${API}/bills/${bill.id}/status`,{method:'PATCH',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({status:nextStatus})});
++      const d=await r.json();if(!r.ok)throw new Error(d.detail||'Could not update bill status');
++      setBills(rows=>rows.map(x=>x.id===bill.id?d:x));
++      await Promise.all([loadCashFlowData(),]);
++      notify(nextStatus==='Paid'?'Bill marked as paid and added to Cash Flow.':'Bill changed back to unpaid; its linked Cash Flow expense was removed.');
++    }catch(e){notify(e.message);}
++  }
++  async function changeSubscriptionPayment(item,undo=false){
++    if(demo){notify('Subscription payment tracking is available in a signed-in account.');return;}
++    try{
++      const action=undo?'undo-payment':'mark-paid';
++      const requestOptions=undo?{method:'POST',headers}:{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({period_date:item.renewal_date||new Date().toISOString().slice(0,10)})};
++      const r=await fetch(`${API}/subscriptions/${item.id}/${action}`,requestOptions);
++      const d=await r.json();if(!r.ok)throw new Error(d.detail||'Could not update subscription payment');
++      await loadData();notify(undo?'Renewal payment undone and Cash Flow updated.':'Renewal recorded as paid and added to Cash Flow.');
++    }catch(e){notify(e.message);}
++  }
++  async function loadCashFlowData(){
++    if(!token)return;
++    const [tr,su]=await Promise.all([fetch(API+'/cashflow/transactions',{headers}),fetch(API+'/cashflow/summary',{headers})]);
++    if(!tr.ok||!su.ok)throw new Error('Could not refresh Cash Flow');
++    setTransactions(await tr.json());setCashSummary(await su.json());
++  }
++
++  async function addRecord(e){e.preventDefault();const form=new FormData(e.currentTarget),payload=Object.fromEntries(form.entries());payload.amount=Number(payload.amount);for(const key of ['due_date','renewal_date','previous_amount']){if(payload[key]==='')payload[key]=null;}if(payload.previous_amount!==undefined&&payload.previous_amount!==null)payload.previous_amount=Number(payload.previous_amount);if(demo){if(modal==='bill')setBills(x=>[{...payload,id:Date.now()},...x]);else setSubs(x=>[{...payload,id:Date.now(),status:'Active'},...x]);setModal('');notify('Added to your demo workspace');return;}setSaving(true);try{const endpoint=modal==='bill'?'/bills':modal==='subscription'?'/subscriptions':'/cashflow/transactions';const r=await fetch(API+endpoint,{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify(payload)});const d=await r.json();if(!r.ok)throw new Error(d.detail||'Could not save');await loadData();setModal('');notify('Saved successfully');}catch(e){notify(e.message)}finally{setSaving(false)}}
+   if(!user)return <Auth onAuth={auth} onDemo={startDemo}/>;
+-  const pageTitle=nav.find(n=>n.id===page);const title=pageTitle?t[pageTitle.key]:t.dashboard;
++  const pageTitle=nav.find(n=>n.id===page);const title=pageTitle?(t[pageTitle.key]||'AI Assistant'):t.dashboard;
+   const doUpload=files=>uploadFiles(Array.from(files||[]));
+   return <div className="app-shell">
+     <aside className={`sidebar ${mobile?'open':''}`}><div className="side-top"><Logo/><button className="icon-btn mobile-close" onClick={()=>setMobile(false)}><X/></button></div><div className="workspace-pill"><div className="workspace-avatar">B</div><div><b>Personal workspace</b><small>{demo?'Demo account':'Private workspace'}</small></div><ChevronDown size={15}/></div><nav>{['WORKSPACE','MANAGE','INTELLIGENCE','PREFERENCES'].map(group=><div className="nav-group" key={group}><div className="nav-label">{group}</div>{nav.filter(n=>n.group===group).map(n=><button key={n.id} className={`nav-item ${page===n.id?'active':''}`} onClick={()=>{setPage(n.id);setMobile(false)}}><n.icon size={18}/><span>{t[n.key]}</span>{n.count&&<i>{n.count}</i>}</button>)}</div>)}</nav><div className="side-bottom"><div className="help-card"><div className="help-icon"><CircleHelp size={17}/></div><b>Need a hand?</b><p>We're here to help you stay on top of things.</p><button onClick={()=>notify('Help center coming soon')}>Visit help center <ArrowUpRight size={13}/></button></div><div className="profile-row"><div className="avatar">{(user.name||'U').slice(0,1).toUpperCase()}</div><div className="profile-info"><b>{user.name}</b><small>{demo?'Demo account':user.email}</small></div><button className="icon-btn" title="Log out" onClick={logout}><LogOut size={17}/></button></div></div></aside>
+     {mobile&&<div className="scrim" onClick={()=>setMobile(false)}/>}
+-    <main className="main-area"><header className="topbar"><div className="top-left"><button className="icon-btn mobile-menu" onClick={()=>setMobile(true)}><Menu/></button><div className="breadcrumb">Workspace <span>/</span> <b>{title}</b></div></div><div className="top-actions"><div className="search-box"><Search size={16}/><input placeholder={t.search} value={query} onChange={e=>setQuery(e.target.value)}/><kbd>⌘ K</kbd></div><div className="lang-wrap"><Languages size={16}/><select value={lang} onChange={e=>setLang(e.target.value)} aria-label="Language"><option value="en">EN</option><option value="hi">हिंदी</option><option value="mr">मराठी</option></select></div><button className="icon-btn notification-btn" onClick={()=>setPage('notifications')}><Bell size={19}/><i/></button><div className="avatar top-avatar">{(user.name||'U').slice(0,1).toUpperCase()}</div></div></header>
++    <main className="main-area"><header className="topbar"><div className="top-left"><button className="icon-btn mobile-menu" onClick={()=>setMobile(true)}><Menu/></button><div className="breadcrumb">Workspace <span>/</span> <b>{title}</b></div></div><div className="top-actions"><div className="search-box"><Search size={16}/><input placeholder={t.search} value={query} onChange={e=>setQuery(e.target.value)}/><kbd>⌘ K</kbd></div><div className="lang-wrap"><Languages size={16}/><select value={lang} onChange={e=>setLang(e.target.value)} aria-label="Language"><option value="en">EN</option><option value="hi">हिंदी</option><option value="mr">मराठी</option><option value="hinglish">Hinglish</option></select></div><button className="icon-btn notification-btn" onClick={()=>setPage('notifications')}><Bell size={19}/><i/></button><div className="avatar top-avatar">{(user.name||'U').slice(0,1).toUpperCase()}</div></div></header>
+     <div className="content">
+       <div className="page-heading"><div><div className="eyebrow">{page==='upload'?'YOUR DOCUMENT HUB':'PERSONAL FINANCE OVERVIEW'}</div><h1>{page==='upload'?t.uploadTitle:page==='dashboard'?t.welcome:title}</h1><p>{page==='upload'?t.uploadSub:page==='dashboard'?'A clear picture of what is due, what is recurring and where you could save.':`Keep your ${title.toLowerCase()} organized in one place.`}</p></div>{page!=='upload'&&<button className="btn btn-primary" onClick={()=>setModal(page==='subs'?'subscription':'bill')}><Plus size={17}/>{page==='subs'?t.addSub:t.addBill}</button>}</div>
+-      {page==='upload'&&<><section className={`upload-zone ${drag?'dragging':''}`} onDragOver={e=>{e.preventDefault();setDrag(true)}} onDragLeave={()=>setDrag(false)} onDrop={e=>{e.preventDefault();setDrag(false);doUpload(e.dataTransfer.files)}}><div className="upload-illustration"><div className="upload-orbit orbit-one"/><div className="upload-orbit orbit-two"/><div className="upload-icon"><UploadCloud size={30}/></div><span className="float-file file-a"><FileText size={18}/></span><span className="float-file file-b"><ReceiptText size={18}/></span></div><h2>{t.uploadTitle}</h2><p>{t.uploadSub}</p><button className="btn btn-primary" onClick={()=>fileRef.current?.click()}><UploadCloud size={17}/>{t.browse}</button><input ref={fileRef} type="file" hidden multiple accept=".pdf,.csv,.txt,.png,.jpg,.jpeg,.webp" onChange={e=>doUpload(e.target.files)}/><small>{t.supported}</small></section><div className="upload-lower"><div className="section-head"><div><h3>Recently uploaded</h3><p className="muted">Your documents, all in one place</p></div><span className="soft-count">{uploads.length} files</span></div>{uploads.length?<div className="file-list">{uploads.map(f=><div className="file-row" key={f.id}><div className="file-type"><FileText size={19}/></div><div className="file-meta"><b>{f.filename}</b><small>{(f.size_bytes/1024).toFixed(0)} KB · {f.review_status}</small></div><span className="status status-review">{f.review_status}</span><button className="icon-btn" onClick={()=>notify('Document review workflow is next to be connected')}><MoreHorizontal/></button></div>)}</div>:<div className="empty-upload"><div className="empty-icon"><FileCheck2/></div><b>No documents yet</b><span>Uploaded bills and receipts will appear here.</span></div>}</div><div className="privacy-note"><ShieldCheck size={17}/><span><b>Your documents stay private.</b> Files are associated with your account and are not shared with other users.</span></div></>}
+-      {page==='dashboard'&&<><div className="stats-grid"><Stat icon={Wallet} label={t.upcoming} value={money(upcoming.reduce((a,b)=>a+b.amount,0))} hint={`${upcoming.length} bills to plan for`} tone="blue"/><Stat icon={Repeat2} label={t.monthly} value={money(monthly)} hint="Recurring each month" tone="violet"/><Stat icon={AlertTriangle} label={t.overdue} value={money(overdue.reduce((a,b)=>a+b.amount,0))} hint={`${overdue.length} need attention`} tone="orange"/><Stat icon={CalendarDays} label={t.active} value={subs.filter(s=>s.status==='Active').length} hint="Across your services" tone="green"/></div><div className="dashboard-grid"><div className="panel"><div className="section-head"><div><h3>{t.recent}</h3><p className="muted">Payments that need your attention</p></div><button className="text-btn" onClick={()=>setPage('bills')}>{t.viewAll} <ArrowUpRight size={14}/></button></div>{bills.slice(0,5).map(b=><div className="activity-row" key={b.id}><div className="service-icon">{b.provider?.slice(0,1)||'B'}</div><div className="activity-main"><b>{b.title}</b><small>{b.provider} · {dateFmt(b.due_date)}</small></div><b className="activity-amount">{money(b.amount)}</b><Status value={b.status}/></div>)}</div><div className="panel ai-panel"><div className="ai-badge"><Sparkles size={16}/> BILLWISE INTELLIGENCE</div><h3>{t.aiTitle}</h3><p className="muted">{t.aiSub}</p>{insights.slice(0,2).map((i,k)=><div className="mini-insight" key={k}><span className={`insight-dot ${i.severity}`}/><div><b>{i.title}</b><small>{i.description}</small></div></div>)}<button className="btn btn-outline full" onClick={()=>setPage('insights')}>See all insights <ArrowUpRight size={15}/></button></div></div><div className="panel quick-panel"><h3>{t.quick}</h3><div className="quick-actions"><button onClick={()=>setModal('bill')}><span><Plus/></span><b>{t.addBill}</b></button><button onClick={()=>setModal('subscription')}><span><Repeat2/></span><b>{t.addSub}</b></button><button onClick={()=>setPage('upload')}><span><UploadCloud/></span><b>{t.upload}</b></button><button onClick={()=>setPage('insights')}><span><Sparkles/></span><b>{t.insights}</b></button></div></div></>}
+-      {page==='bills'&&<DataTable title="All bills" subtitle="Track due dates and payment status." items={filteredBills} type="bill" onAdd={()=>setModal('bill')} t={t}/>}
+-      {page==='subs'&&<DataTable title="Your subscriptions" subtitle="Know what renews and what it costs." items={subs.filter(s=>(s.name||'').toLowerCase().includes(query.toLowerCase()))} type="sub" onAdd={()=>setModal('subscription')} t={t}/>}
++      {page==='upload'&&<><section className={`upload-zone ${drag?'dragging':''}`} onDragOver={e=>{e.preventDefault();setDrag(true)}} onDragLeave={()=>setDrag(false)} onDrop={e=>{e.preventDefault();setDrag(false);doUpload(e.dataTransfer.files)}}><div className="upload-illustration"><div className="upload-orbit orbit-one"/><div className="upload-orbit orbit-two"/><div className="upload-icon"><UploadCloud size={30}/></div><span className="float-file file-a"><FileText size={18}/></span><span className="float-file file-b"><ReceiptText size={18}/></span></div><h2>{t.uploadTitle}</h2><p>{t.uploadSub}</p><button className="btn btn-primary" onClick={()=>fileRef.current?.click()}><UploadCloud size={17}/>{t.browse}</button><input ref={fileRef} type="file" hidden accept=".pdf,.csv,.txt" onChange={e=>doUpload(e.target.files)}/><small>{t.supported}</small></section><div className="upload-lower"><div className="section-head"><div><h3>Recently uploaded</h3><p className="muted">Your documents, all in one place</p></div><span className="soft-count">{uploads.length} files</span></div>{uploads.length?<div className="file-list">{uploads.map(f=><div className="file-row" key={f.id}><div className="file-type"><FileText size={19}/></div><div className="file-meta"><b>{f.filename}</b><small>{(f.size_bytes/1024).toFixed(0)} KB · {f.review_status}</small></div><span className="status status-review">{f.review_status}</span>{f.review_status==='Bill created'?<span className="muted">Saved</span>:<button className="btn btn-small btn-outline" onClick={()=>reopenUploadReview(f.id)}>Review bill</button>}</div>)}</div>:<div className="empty-upload"><div className="empty-icon"><FileCheck2/></div><b>No documents yet</b><span>Uploaded bills and receipts will appear here.</span></div>}</div><div className="privacy-note"><ShieldCheck size={17}/><span><b>Your documents stay private.</b> Files are associated with your account and are not shared with other users.</span></div></>}
++      {page==='agent'&&<AgentChat API={API} headers={headers} demo={demo} notify={notify} lang={lang}/>}{page==='cashflow'&&<CashFlowPage demo={demo} token={token} transactions={transactions} summary={cashSummary} onRefresh={loadData} notify={notify} headers={headers}/>}{page==='dashboard'&&<><div className="stats-grid"><Stat icon={Wallet} label={t.upcoming} value={money(upcoming.reduce((a,b)=>a+b.amount,0))} hint={`${upcoming.length} bills to plan for`} tone="blue"/><Stat icon={Repeat2} label={t.monthly} value={money(monthly)} hint="Recurring each month" tone="violet"/><Stat icon={AlertTriangle} label={t.overdue} value={money(overdue.reduce((a,b)=>a+b.amount,0))} hint={`${overdue.length} need attention`} tone="orange"/><Stat icon={CalendarDays} label={t.active} value={subs.filter(s=>s.status==='Active').length} hint="Across your services" tone="green"/></div><div className="dashboard-grid"><div className="panel"><div className="section-head"><div><h3>{t.recent}</h3><p className="muted">Payments that need your attention</p></div><button className="text-btn" onClick={()=>setPage('bills')}>{t.viewAll} <ArrowUpRight size={14}/></button></div>{bills.slice(0,5).map(b=><div className="activity-row" key={b.id}><div className="service-icon">{b.provider?.slice(0,1)||'B'}</div><div className="activity-main"><b>{b.title}</b><small>{b.provider} · {dateFmt(b.due_date)}</small></div><b className="activity-amount">{money(b.amount)}</b><Status value={b.status}/></div>)}</div><div className="panel ai-panel"><div className="ai-badge"><Sparkles size={16}/> BILLWISE INTELLIGENCE</div><h3>{t.aiTitle}</h3><p className="muted">{t.aiSub}</p>{insights.slice(0,2).map((i,k)=><div className="mini-insight" key={k}><span className={`insight-dot ${i.severity}`}/><div><b>{i.title}</b><small>{i.description}</small></div></div>)}<button className="btn btn-outline full" onClick={()=>setPage('insights')}>See all insights <ArrowUpRight size={15}/></button></div></div><div className="panel quick-panel"><h3>{t.quick}</h3><div className="quick-actions"><button onClick={()=>setModal('bill')}><span><Plus/></span><b>{t.addBill}</b></button><button onClick={()=>setModal('subscription')}><span><Repeat2/></span><b>{t.addSub}</b></button><button onClick={()=>setPage('upload')}><span><UploadCloud/></span><b>{t.upload}</b></button><button onClick={()=>setPage('insights')}><span><Sparkles/></span><b>{t.insights}</b></button></div></div></>}
++      {page==='bills'&&<DataTable title="All bills" subtitle="Track due dates and payment status. Mark a bill paid when you have paid it outside BillWise." items={filteredBills} type="bill" onAdd={()=>setModal('bill')} onBillStatusChange={changeBillStatus} t={t}/>}
++      {page==='subs'&&<DataTable title="Your subscriptions" subtitle="Know what renews and what it costs. Confirm a renewal payment to add it to Cash Flow." items={subs.filter(s=>(s.name||'').toLowerCase().includes(query.toLowerCase()))} type="sub" onAdd={()=>setModal('subscription')} onSubscriptionPayment={changeSubscriptionPayment} transactions={transactions} t={t}/>}
+       {page==='recover'&&<div className="feature-grid"><Feature icon={CircleDollarSign} title="Refunds in progress" value="₹1,249" description="Track refunds, deposits and reimbursements that should come back to you."/><Feature icon={Clock3} title="Potential claims" value="2 items" description="Add a refund or reimbursement to keep follow-ups from slipping through."/><div className="panel feature-wide"><h3>Money to recover</h3><p className="muted">Keep tabs on refunds, cashback, deposits and overpayments.</p><Empty text="No recovery items added yet. Upload a receipt or add a recovery record when you have one." action="Add recovery item" onClick={()=>notify('Recovery item form is planned for the next backend milestone')}/></div></div>}
+       {page==='approval'&&<div className="panel"><div className="section-head"><div><h3>Waiting for your approval</h3><p className="muted">BillWise never makes financial decisions without you.</p></div><span className="status status-review">1 needs review</span></div><div className="approval-card"><div className="approval-icon"><ShieldCheck/></div><div className="approval-main"><b>Payment schedule authorization</b><p>Review and approve payment actions before any external payment integration is enabled.</p><small>No payments are currently scheduled by BillWise.</small></div><span className="status status-review">Pending review</span></div></div>}
+       {page==='deadlines'&&<div className="panel"><div className="section-head"><div><h3>Upcoming deadlines</h3><p className="muted">A timeline of bills and renewals.</p></div></div>{[...bills.map(x=>({...x,label:x.title,date:x.due_date,kind:'Bill'})),...subs.map(x=>({...x,label:x.name,date:x.renewal_date,kind:'Renewal'}))].filter(x=>x.date).sort((a,b)=>a.date.localeCompare(b.date)).map((x,i)=><div className="deadline-row" key={x.kind+x.id}><div className="deadline-date"><b>{dateFmt(x.date).split(' ')[0]}</b><small>{dateFmt(x.date).split(' ')[1]}</small></div><div className="deadline-line"/><div className="deadline-info"><b>{x.label}</b><small>{x.kind} · {x.provider||x.cycle}</small></div><b>{money(x.amount)}</b></div>)}</div>}
+       {page==='insights'&&<><div className="insight-intro"><div className="sparkle-large"><Sparkles/></div><div><h2>Small changes. Smarter savings.</h2><p>BillWise reviews your records for price changes, possible duplicates and opportunities to spend less.</p></div></div><div className="insight-list">{insights.map((i,k)=>{const InsightIcon=i.type==='price_hike'?TrendingUp:i.type==='duplicate'?AlertTriangle:Sparkles;return <div className="insight-card" key={k}><div className={`insight-symbol ${i.severity}`}><InsightIcon size={20}/></div><div className="insight-content"><span className="eyebrow">{i.type.replace('_',' ').toUpperCase()} · MONEY CHECK</span><h3>{i.title}</h3><p>{i.description}</p></div>{i.potential_saving>0&&<div className="saving-amount"><small>Potential yearly saving</small><b>{money(i.potential_saving)}</b></div>}</div>})}<div className="panel tip-panel"><Sparkles/><div><b>Make your insights more useful</b><p>Add past bill amounts and renewal dates. BillWise can then compare changes over time and highlight unusual spending.</p></div></div></div></>}
+       {page==='notifications'&&<div className="panel"><h3>You're all caught up</h3><p className="muted">Important due-date reminders and account alerts will show here.</p><Empty text="No new notifications." /></div>}
+-      {page==='settings'&&<div className="settings-grid"><div className="panel"><h3>Preferences</h3><p className="muted">Make BillWise work the way you do.</p><label className="setting-row"><span><b>Display language</b><small>Choose your preferred language</small></span><select value={lang} onChange={e=>setLang(e.target.value)}><option value="en">English</option><option value="hi">हिन्दी</option><option value="mr">मराठी</option></select></label><label className="setting-row"><span><b>Due date reminders</b><small>Get notified before a payment is due</small></span><input type="checkbox" defaultChecked/></label><label className="setting-row"><span><b>Subscription price alerts</b><small>Know when a recurring price changes</small></span><input type="checkbox" defaultChecked/></label></div><div className="panel"><h3>Account & privacy</h3><p className="muted">Your account details and data controls.</p><div className="account-info"><div className="avatar large">{(user.name||'U').slice(0,1).toUpperCase()}</div><div><b>{user.name}</b><small>{user.email}</small></div></div><div className="security-row"><ShieldCheck/><span><b>Private workspace</b><small>Your saved records are isolated to your account.</small></span></div><button className="btn btn-outline full" onClick={logout}><LogOut size={16}/> Sign out</button></div></div>}
++      {page==='settings'&&<div className="settings-grid"><div className="panel"><h3>Preferences</h3><p className="muted">Make BillWise work the way you do.</p><label className="setting-row"><span><b>Display language</b><small>Choose your preferred language</small></span><select value={lang} onChange={e=>setLang(e.target.value)}><option value="en">English</option><option value="hi">हिन्दी</option><option value="mr">मराठी</option><option value="hinglish">Hinglish</option></select></label><label className="setting-row"><span><b>Due date reminders</b><small>Get notified before a payment is due</small></span><input type="checkbox" defaultChecked/></label><label className="setting-row"><span><b>Subscription price alerts</b><small>Know when a recurring price changes</small></span><input type="checkbox" defaultChecked/></label></div><div className="panel"><h3>Account & privacy</h3><p className="muted">Your account details and data controls.</p><div className="account-info"><div className="avatar large">{(user.name||'U').slice(0,1).toUpperCase()}</div><div><b>{user.name}</b><small>{user.email}</small></div></div><div className="security-row"><ShieldCheck/><span><b>Private workspace</b><small>Your saved records are isolated to your account.</small></span></div><button className="btn btn-outline full" onClick={logout}><LogOut size={16}/> Sign out</button></div></div>}
+     </div><footer className="footer"><span>© 2026 BillWise AI</span><span><ShieldCheck size={13}/> Built for clarity, designed for peace of mind</span></footer></main>
+     {toast&&<div className="toast"><Check size={17}/>{toast}</div>}
+     {modal&&<div className="modal-backdrop" onClick={()=>setModal('')}><form className="modal" onClick={e=>e.stopPropagation()} onSubmit={addRecord}><div className="modal-head"><div><div className="eyebrow">ADD TO YOUR WORKSPACE</div><h2>{modal==='bill'?'Add a bill':'Add a subscription'}</h2></div><button type="button" className="icon-btn" onClick={()=>setModal('')}><X/></button></div><label>{modal==='bill'?'Bill name':'Service name'}<input name={modal==='bill'?'title':'name'} placeholder={modal==='bill'?'e.g. Electricity bill':'e.g. Netflix'} required/></label>{modal==='bill'&&<label>Provider<input name="provider" placeholder="e.g. Electricity provider"/></label>}<label>Amount (₹)<input name="amount" type="number" min="0" step="0.01" placeholder="0.00" required/></label>{modal==='bill'?<><label>Due date<input name="due_date" type="date"/></label><label>Category<select name="category"><option>Utilities</option><option>Internet</option><option>Mobile</option><option>Insurance</option><option>Other</option></select></label><label>Status<select name="status"><option>Pending</option><option>Paid</option><option>Overdue</option></select></label></>:<><label>Billing cycle<select name="cycle"><option>Monthly</option><option>Yearly</option><option>Weekly</option></select></label><label>Renewal date<input name="renewal_date" type="date"/></label><label>Previous amount (₹)<input name="previous_amount" type="number" min="0" step="0.01" placeholder="For price change detection"/></label></>}<div className="modal-actions"><button type="button" className="btn btn-outline" onClick={()=>setModal('')}>{t.cancel}</button><button className="btn btn-primary" disabled={saving}>{saving?'Saving…':t.save}</button></div></form></div>}
++    {reviewUpload&&<BillReviewModal upload={reviewUpload} onClose={()=>setReviewUpload(null)} onSave={saveReviewedBill} saving={saving}/>}
+   </div>;
+ }
++
++
++function AgentChat({API,headers,demo,notify,lang='en'}){
++  const greetings={
++    en:'Hi! I’m your BillWise financial assistant. I can inspect your bills, subscriptions and cash flow, find savings opportunities, and help you plan your next steps. What would you like me to look into?',
++    hi:'नमस्ते! मैं आपका BillWise वित्तीय सहायक हूँ। मैं आपके बिल, सब्सक्रिप्शन और कैश फ्लो की जाँच कर सकता हूँ, बचत के अवसर खोज सकता हूँ और अगले कदमों की योजना बनाने में मदद कर सकता हूँ। आप किस बारे में जानना चाहेंगे?',
++    mr:'नमस्कार! मी तुमचा BillWise आर्थिक सहाय्यक आहे. मी तुमची बिले, सबस्क्रिप्शन्स आणि रोख प्रवाह तपासू शकतो, बचतीच्या संधी शोधू शकतो आणि पुढील पावले ठरवण्यात मदत करू शकतो. तुम्हाला कशाबद्दल माहिती हवी आहे?',
++    hinglish:'Hi! Main aapka BillWise financial assistant hoon. Main aapke bills, subscriptions aur cash flow check karke savings ke opportunities aur next steps suggest kar sakta hoon. Bataiye, aaj kis cheez mein help chahiye?'
++  };
++  const [messages,setMessages]=useState([{role:'assistant',content:greetings[lang]||greetings.en}]);
++  const [input,setInput]=useState('');const [busy,setBusy]=useState(false);const bottom=useRef(null);
++  useEffect(()=>{setMessages(current=>current.length===1&&current[0].role==='assistant'?[{role:'assistant',content:greetings[lang]||greetings.en}]:current);},[lang]);
++  useEffect(()=>{bottom.current?.scrollIntoView({behavior:'smooth'})},[messages,busy]);
++  async function send(e){e?.preventDefault();const text=input.trim();if(!text||busy)return;if(demo){notify('Sign in to use the live AI agent with your private financial records.');return;}const next=[...messages,{role:'user',content:text}];setMessages(next);setInput('');setBusy(true);try{const r=await fetch(`${API}/agent/chat`,{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({language:lang,messages:next.map(({role,content})=>({role,content}))})});const data=await r.json();if(!r.ok)throw new Error(data.detail||'Agent request failed');setMessages([...next,{role:'assistant',content:data.reply,tools_used:data.tools_used||[]}]);}catch(err){setMessages([...next,{role:'assistant',content:`I couldn't complete that request: ${err.message}`}]);}finally{setBusy(false);}}
++  const suggestions={en:['What bills are due next?','Find subscription price hikes','Summarize my cash flow','Where could I save money?'],hi:['अगले कौन से बिल देय हैं?','सब्सक्रिप्शन की कीमतों में बढ़ोतरी खोजें','मेरा कैश फ्लो बताएं','मैं कहाँ बचत कर सकता हूँ?'],mr:['पुढील कोणती बिले देय आहेत?','सबस्क्रिप्शनच्या किमतीतील वाढ शोधा','माझा रोख प्रवाह सांगा','मी कुठे बचत करू शकतो?'],hinglish:['Mere next bills kab due hain?','Subscription price increase check karo','Mera cash flow summarize karo','Main paise kahan save kar sakta hoon?']}[lang]||['What bills are due next?','Find subscription price hikes','Summarize my cash flow','Where could I save money?'];
++  return <div className="agent-layout"><div className="agent-intro"><div className="agent-orb"><Sparkles size={23}/></div><div><div className="eyebrow">BILLWISE PERSONAL AGENT</div><h2>Your financial chief of staff</h2><p>Ask questions in plain language. I’ll inspect your saved records and explain what needs attention.</p></div></div><div className="agent-chat"><div className="agent-messages">{messages.map((m,i)=><div className={`agent-message ${m.role}`} key={i}><div className="agent-avatar">{m.role==='assistant'?<Sparkles size={15}/>:<UserRound size={15}/>}</div><div className="agent-bubble"><p>{m.content}</p>{m.tools_used?.length>0&&<small>Checked: {m.tools_used.map(x=>x.replaceAll('_',' ')).join(' · ')}</small>}</div></div>)}{busy&&<div className="agent-message assistant"><div className="agent-avatar"><Sparkles size={15}/></div><div className="agent-bubble agent-thinking">Reviewing your financial records…</div></div>}<div ref={bottom}/></div><div className="agent-suggestions">{suggestions.map(x=><button key={x} onClick={()=>setInput(x)}>{x}</button>)}</div><form className="agent-composer" onSubmit={send}><input value={input} onChange={e=>setInput(e.target.value)} placeholder={({en:'Ask BillWise to review your finances…',hi:'अपने वित्त के बारे में BillWise से पूछें…',mr:'तुमच्या आर्थिक बाबींविषयी BillWise ला विचारा…',hinglish:'BillWise se apne paise ke baare mein poochhein…'})[lang]||'Ask BillWise to review your finances…'} disabled={busy}/><button className="btn btn-primary" disabled={busy||!input.trim()}><ArrowUpRight size={17}/> Send</button></form><div className="agent-safety"><ShieldCheck size={14}/> Read-only financial analysis. Bill payments, cancellations and other sensitive actions are never performed without explicit approval and a supported integration.</div></div></div>;
++}
++
++
++function BillReviewModal({upload,onClose,onSave,saving}){
++  const [form,setForm]=useState({title:upload.title||'',provider:upload.provider||'',amount:upload.amount??'',due_date:upload.due_date||'',category:upload.category||'Other',status:'Pending',note:upload.note||''});
++  const update=(key,value)=>setForm(current=>({...current,[key]:value}));
++  function submit(e){e.preventDefault();if(!form.amount||Number(form.amount)<=0)return;onSave({...form,amount:Number(form.amount)});}
++  return <div className="modal-backdrop" onClick={onClose}><form className="modal" onClick={e=>e.stopPropagation()} onSubmit={submit}>
++    <div className="modal-head"><div><div className="eyebrow">DOCUMENT EXTRACTION</div><h2>Review extracted bill</h2><p className="muted">{upload.filename} · Check and correct details before saving.</p></div><button type="button" className="icon-btn" onClick={onClose}><X/></button></div>
++    <div className="review-notice"><FileCheck2 size={18}/><span>Extracted values are suggestions. Please verify them against your original bill.</span></div>
++    <label>Bill name<input value={form.title} onChange={e=>update('title',e.target.value)} required maxLength="180"/></label>
++    <label>Provider<input value={form.provider} onChange={e=>update('provider',e.target.value)} maxLength="180" placeholder="Electricity / internet provider"/></label>
++    <div className="form-grid"><label>Amount (₹)<input type="number" min="0.01" step="0.01" value={form.amount} onChange={e=>update('amount',e.target.value)} required/></label><label>Due date<input type="date" value={form.due_date} onChange={e=>update('due_date',e.target.value)}/></label></div>
++    <label>Category<select value={form.category} onChange={e=>update('category',e.target.value)}><option>Utilities</option><option>Internet</option><option>Mobile</option><option>Insurance</option><option>Housing</option><option>Other</option></select></label>
++    <label>Notes<textarea value={form.note} onChange={e=>update('note',e.target.value)} rows="2" maxLength="1000"/></label>
++    <div className="modal-actions"><button type="button" className="btn btn-outline" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={saving||!form.amount||Number(form.amount)<=0}>{saving?'Saving…':'Confirm & save bill'}</button></div>
++  </form></div>;
++}
++
++function CashFlowPage({demo,token,transactions,summary,onRefresh,notify,headers}){
++  const [busy,setBusy]=useState(false);
++  async function add(e){e.preventDefault();const form=e.currentTarget;const f=new FormData(form);const data=Object.fromEntries(f.entries());data.amount=Number(data.amount);if(demo){notify('Cash flow entries in demo are preview-only. Create an account to save transactions.');return;}setBusy(true);try{const r=await fetch(`${API}/cashflow/transactions`,{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify(data)});const d=await r.json();if(!r.ok)throw new Error(d.detail||'Could not save transaction');form.reset();await onRefresh();notify('Transaction saved');}catch(err){notify(err.message)}finally{setBusy(false)}}
++  async function remove(id){if(demo){notify('Demo transactions cannot be deleted.');return;}try{const r=await fetch(`${API}/cashflow/transactions/${id}`,{method:'DELETE',headers});if(!r.ok)throw new Error('Could not delete transaction');await onRefresh();}catch(e){notify(e.message)}}
++  const max=Math.max(1,...(summary.months||[]).flatMap(m=>[m.income,m.expenses]));
++  return <div className="cashflow-page"><div className="stats-grid"><Stat icon={ArrowDownRight} label="Total income" value={money(summary.total_income)} hint="From recorded income" tone="green"/><Stat icon={ArrowUpRight} label="Total expenses" value={money(summary.total_expenses)} hint="From recorded expenses" tone="orange"/><Stat icon={Wallet} label="Net cash flow" value={money(summary.net_cash_flow)} hint="Income minus expenses" tone="blue"/><Stat icon={TrendingUp} label="Savings rate" value={summary.savings_rate==null?'—':`${summary.savings_rate}%`} hint="Based on recorded income" tone="violet"/></div><div className="dashboard-grid"><div className="panel"><h3>Cash flow · Last 6 months</h3><p className="muted">Only transactions you record are included.</p><div className="cash-bars">{(summary.months||[]).map(m=><div className="cash-month" key={m.month}><div className="cash-bar-pair"><span title={`Income ${money(m.income)}`} className="cash-bar income" style={{height:`${Math.max(3,m.income/max*100)}%`}}/><span title={`Expenses ${money(m.expenses)}`} className="cash-bar expense" style={{height:`${Math.max(3,m.expenses/max*100)}%`}}/></div><small>{m.month.slice(5)}</small></div>)}</div><div className="cash-legend"><span><i className="income-dot"/> Income</span><span><i className="expense-dot"/> Expenses</span></div></div><div className="panel"><h3>Add transaction</h3><p className="muted">Record salary, freelance income or everyday spending.</p><form className="cash-form" onSubmit={add}><label>Description<input name="title" required maxLength="180" placeholder="e.g. Monthly salary"/></label><label>Type<select name="kind"><option value="income">Income</option><option value="expense">Expense</option></select></label><label>Category<select name="category"><option>Salary</option><option>Freelance</option><option>Housing</option><option>Food</option><option>Transport</option><option>Utilities</option><option>Shopping</option><option>Health</option><option>Other</option></select></label><label>Amount (₹)<input name="amount" type="number" min="0.01" step="0.01" required/></label><label>Date<input name="transaction_date" type="date" defaultValue={new Date().toISOString().slice(0,10)} required/></label><label>Note<input name="note" maxLength="1000" placeholder="Optional"/></label><button className="btn btn-primary full" disabled={busy}>{busy?'Saving…':'Add transaction'}</button></form></div></div><div className="panel table-panel"><h3>Recent transactions</h3>{transactions.length?<div className="table-wrap"><table><thead><tr><th>Description</th><th>Category</th><th>Date</th><th>Amount</th><th/></tr></thead><tbody>{transactions.map(x=><tr key={x.id}><td><b>{x.title}</b></td><td>{x.category}</td><td>{dateFmt(x.transaction_date)}</td><td><b className={x.kind==='income'?'cash-positive':'cash-negative'}>{x.kind==='income'?'+':'−'}{money(x.amount)}</b></td><td>{(x.source?.startsWith('bill:')||x.source?.startsWith('sub:'))?<small className="muted">Linked payment</small>:<button className="icon-btn" title="Delete" onClick={()=>remove(x.id)}><Trash2 size={16}/></button>}</td></tr>)}</tbody></table></div>:<Empty text="No cash flow transactions yet. Add your first income or expense above."/>}</div></div>
++}
++
+ function Stat({icon:Icon,label,value,hint,tone}){return <div className="stat-card"><div className={`stat-icon ${tone}`}><Icon size={19}/></div><span>{label}</span><strong>{value}</strong><small>{hint}</small></div>}
+ function Status({value}){const cls=value?.toLowerCase()==='paid'||value?.toLowerCase()==='completed'?'paid':value?.toLowerCase()==='overdue'?'overdue':'pending';return <span className={`status status-${cls}`}>{value}</span>}
+-function DataTable({title,subtitle,items,type,onAdd,t}){return <div className="panel table-panel"><div className="section-head"><div><h3>{title}</h3><p className="muted">{subtitle}</p></div><button className="btn btn-primary btn-small" onClick={onAdd}><Plus size={15}/>{type==='bill'?t.addBill:t.addSub}</button></div>{items.length?<div className="table-wrap"><table><thead><tr><th>{type==='bill'?'Bill':'Service'}</th><th>{type==='bill'?t.due:'Billing cycle'}</th><th>{t.amount}</th><th>{t.status}</th></tr></thead><tbody>{items.map(x=><tr key={x.id}><td><div className="table-name"><div className="service-icon">{(x.provider||x.name||'B').slice(0,1)}</div><span><b>{x.title||x.name}</b><small>{x.provider||x.category||'Subscription'}</small></span></div></td><td>{dateFmt(x.due_date||x.renewal_date||'')}</td><td><b>{money(x.amount)}</b></td><td><Status value={x.status||'Active'}/></td></tr>)}</tbody></table></div>:<Empty text={t.empty} action={type==='bill'?t.addBill:t.addSub} onClick={onAdd}/>}</div>}
++function DataTable({title,subtitle,items,type,onAdd,onBillStatusChange,onSubscriptionPayment,transactions=[],t}){return <div className="panel table-panel"><div className="section-head"><div><h3>{title}</h3><p className="muted">{subtitle}</p></div><button className="btn btn-primary btn-small" onClick={onAdd}><Plus size={15}/>{type==='bill'?t.addBill:t.addSub}</button></div>{items.length?<div className="table-wrap"><table><thead><tr><th>{type==='bill'?'Bill':'Service'}</th><th>{type==='bill'?t.due:'Billing cycle'}</th><th>{t.amount}</th><th>{t.status}</th><th>{type==='bill'?'Payment action':'Renewal payment'}</th></tr></thead><tbody>{items.map(x=>{const hasRenewalHistory=transactions.some(tx=>tx.source?.startsWith(`sub:${x.id}:`));return <tr key={x.id}><td><div className="table-name"><div className="service-icon">{(x.provider||x.name||'B').slice(0,1)}</div><span><b>{x.title||x.name}</b><small>{x.provider||x.category||'Subscription'}</small></span></div></td><td>{dateFmt(x.due_date||x.renewal_date||'')}</td><td><b>{money(x.amount)}</b></td><td><Status value={x.status||'Active'}/></td><td>{type==='bill'?((x.status||'').toLowerCase()==='paid'?<button className="btn btn-small btn-outline" onClick={()=>onBillStatusChange(x,'Pending')}>Mark unpaid</button>:<button className="btn btn-small btn-primary" onClick={()=>onBillStatusChange(x,'Paid')}><Check size={14}/> Mark as paid</button>):<div className="table-actions"><button className="btn btn-small btn-primary" onClick={()=>onSubscriptionPayment(x,false)}>Record renewal paid</button>{hasRenewalHistory&&<button className="btn btn-small btn-outline" onClick={()=>onSubscriptionPayment(x,true)}>Undo last payment</button>}</div>}</td></tr>})}</tbody></table></div>:<Empty text={t.empty} action={type==='bill'?t.addBill:t.addSub} onClick={onAdd}/>}</div>}
+ function Feature({icon:Icon,title,value,description}){return <div className="panel feature-card"><div className="stat-icon green"><Icon/></div><span>{title}</span><strong>{value}</strong><p>{description}</p></div>}
+ function Empty({text,action,onClick}){return <div className="empty-state"><div className="empty-icon"><FileText/></div><b>{text}</b>{action&&<button className="text-btn" onClick={onClick}>{action} <ArrowUpRight size={14}/></button>}</div>}
+ export default App;
+--- a/frontend/src/styles.css
++++ b/frontend/src/styles.css
+@@ -4,3 +4,17 @@
+ @media(max-width:1100px){.content{padding:30px 25px}.topbar{padding:0 25px}.stats-grid{grid-template-columns:repeat(2,1fr)}.search-box{width:200px}.sidebar{width:230px}.main-area{margin-left:230px}}
+ @media(max-width:760px){.sidebar{transform:translateX(-100%);transition:.25s;width:270px}.sidebar.open{transform:translateX(0)}.mobile-close,.mobile-menu{display:grid}.scrim{display:block;position:fixed;inset:0;background:#18213b66;z-index:15}.main-area{margin-left:0}.topbar{height:62px;padding:0 16px}.top-left{display:flex;align-items:center;gap:10px}.top-actions{gap:10px}.search-box{width:36px;border:0;padding:0;justify-content:center}.search-box input,.search-box kbd{display:none}.lang-wrap{gap:2px}.lang-wrap svg{display:none}.top-avatar{display:none}.content{padding:26px 16px}.page-heading{align-items:flex-start;flex-direction:column}.page-heading h1{font-size:23px}.page-heading p{font-size:11px}.upload-zone{min-height:330px;padding:22px 17px}.upload-zone p{font-size:10px}.footer{padding:15px 16px;gap:10px;flex-wrap:wrap}.dashboard-grid,.settings-grid{grid-template-columns:1fr}.quick-actions{grid-template-columns:repeat(2,1fr)}.stats-grid{gap:9px}.stat-card{padding:12px}.stat-card strong{font-size:19px}.activity-row{gap:7px}.activity-row .status{display:none}.feature-grid{grid-template-columns:1fr}.feature-wide{grid-column:auto}.insight-card{align-items:flex-start;flex-wrap:wrap}.saving-amount{width:100%;text-align:left;margin-left:56px}.approval-card{align-items:flex-start;flex-wrap:wrap}.approval-main{min-width:calc(100% - 60px)}.auth-shell{grid-template-columns:1fr}.auth-left{display:none}.auth-right{min-height:100vh;padding:28px 23px}.mobile-brand{display:block;margin-bottom:25px}.auth-card{max-width:390px}.auth-card h2{font-size:24px}.breadcrumb{font-size:10px}.notification-btn{display:none}}
+ @media(max-width:420px){.stats-grid{grid-template-columns:1fr 1fr}.stat-card strong{font-size:17px}.stat-card>span{font-size:9px}.page-heading h1{font-size:21px}.lang-wrap select{font-size:9px}.file-row .status{display:none}}
++.cashflow-page{display:grid;gap:20px}.cash-bars{height:190px;display:flex;align-items:stretch;gap:14px;padding:18px 8px 0;border-bottom:1px solid var(--line)}.cash-month{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:8px;min-width:0}.cash-bar-pair{height:155px;display:flex;align-items:flex-end;gap:4px;width:100%;justify-content:center}.cash-bar{width:min(24px,38%);border-radius:6px 6px 2px 2px;min-height:3px}.cash-bar.income,.income-dot{background:#16a36a}.cash-bar.expense,.expense-dot{background:#e58b43}.cash-month small{color:var(--muted);font-size:11px}.cash-legend{display:flex;gap:18px;margin-top:12px;color:var(--muted);font-size:12px}.cash-legend span{display:flex;align-items:center;gap:7px}.cash-legend i{width:9px;height:9px;border-radius:3px;display:inline-block}.cash-form{display:grid;gap:11px}.cash-form label{display:grid;gap:5px;font-size:12px;font-weight:600;color:var(--muted)}.cash-form input,.cash-form select{width:100%;padding:10px 11px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);font:inherit}.cash-positive{color:#159765}.cash-negative{color:#d47b38}
++
++/* Bill review and payment actions */
++.review-notice{display:flex;align-items:flex-start;gap:10px;padding:12px 14px;border:1px solid rgba(82,132,210,.25);background:rgba(82,132,210,.08);border-radius:12px;color:var(--ink);font-size:13px;line-height:1.5}
++.review-notice svg{flex:0 0 auto;color:var(--purple)}
++.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
++.table-panel td .btn-small{white-space:nowrap}
++@media(max-width:600px){.form-grid{grid-template-columns:1fr}}
++
++.modal textarea{width:100%;min-height:64px;border:1px solid #e6e8ef;border-radius:8px;padding:9px 11px;outline:none;font:inherit;font-size:11px;color:#293247;background:#fff;resize:vertical}.modal textarea:focus{border-color:#aaa3ed;box-shadow:0 0 0 3px #eeeaff}
++.table-actions{display:flex;flex-wrap:wrap;gap:6px;min-width:170px}
++
++/* Agent workspace */
++.agent-layout{display:grid;grid-template-columns:1fr;gap:16px;max-width:1050px;margin:0 auto}.agent-intro{display:flex;align-items:center;gap:15px;padding:20px 22px;background:linear-gradient(115deg,#f0efff,#fbfaff);border:1px solid #e7e4ff;border-radius:14px}.agent-orb{width:48px;height:48px;flex-shrink:0;border-radius:15px;background:#fff;color:#665bd2;display:grid;place-items:center;box-shadow:0 5px 16px #5f55bb18}.agent-intro h2{font:800 18px Manrope;margin:4px 0}.agent-intro p{font-size:11px;color:#7b8497;margin:0;line-height:1.6}.agent-chat{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 8px 30px #25304b08}.agent-messages{min-height:300px;max-height:480px;overflow:auto;padding:22px;display:flex;flex-direction:column;gap:17px}.agent-message{display:flex;align-items:flex-start;gap:10px;max-width:88%}.agent-message.user{align-self:flex-end;flex-direction:row-reverse}.agent-avatar{width:30px;height:30px;flex-shrink:0;border-radius:10px;background:#f0efff;color:#665bd2;display:grid;place-items:center}.agent-message.user .agent-avatar{background:#eef3fb;color:#50627d}.agent-bubble{padding:11px 14px;border:1px solid #ececf4;border-radius:4px 13px 13px 13px;background:#fbfbfe}.agent-message.user .agent-bubble{background:#6559d2;color:white;border-color:#6559d2;border-radius:13px 4px 13px 13px}.agent-bubble p{font-size:11px;line-height:1.75;margin:0;white-space:pre-wrap}.agent-bubble small{display:block;margin-top:8px;font-size:9px;color:#7c83a0;text-transform:capitalize}.agent-message.user .agent-bubble small{color:#e3e0ff}.agent-thinking{color:#858ba0;font-size:11px}.agent-suggestions{display:flex;gap:8px;flex-wrap:wrap;padding:0 22px 15px}.agent-suggestions button{border:1px solid #e6e4f8;background:#fff;color:#6559c8;border-radius:20px;padding:8px 11px;font-size:10px;cursor:pointer}.agent-suggestions button:hover{background:#f7f6ff}.agent-composer{margin:0 22px 14px;padding:7px;border:1px solid #e3e5ed;border-radius:11px;display:flex;gap:8px}.agent-composer input{flex:1;min-width:0;border:0;outline:0;padding:0 9px;font-size:11px}.agent-composer .btn{height:38px}.agent-safety{display:flex;align-items:center;gap:7px;padding:11px 22px;background:#fafbfe;border-top:1px solid #eff0f5;color:#818a9d;font-size:9px;line-height:1.5}.agent-safety svg{flex-shrink:0;color:#3c9c7b}@media(max-width:760px){.agent-intro{align-items:flex-start;padding:15px}.agent-messages{padding:15px;min-height:260px}.agent-message{max-width:96%}.agent-composer{margin:0 12px 12px}.agent-suggestions{padding:0 12px 12px}.agent-safety{padding:10px 12px}}

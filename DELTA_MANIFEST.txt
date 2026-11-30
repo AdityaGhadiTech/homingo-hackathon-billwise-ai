@@ -1,0 +1,33 @@
+BillWise AI — 30 Nov 2026 delta only
+
+This package excludes unchanged files from the 28–29 Nov contribution.
+Apply changes.patch from the repository root to update modified tracked files.
+Files under new_files/ are newly added or binary replacements.
+
+Modified files (patch):
+- .gitignore
+- CONTRIBUTIONS_ADITYA.md
+- README.md
+- backend/app/database.py
+- backend/app/main.py
+- backend/app/models.py
+- backend/app/schemas.py
+- backend/app/security.py
+- backend/requirements.txt
+- frontend/src/App.jsx
+- frontend/src/styles.css
+
+New files:
+- DEPLOYMENT.md
+- VERIFICATION.md
+- backend/.env.example
+- backend/app/agent.py
+- backend/requirements-dev.txt
+- backend/tests/test_api.py
+- frontend/.env.example
+- frontend/vercel.json
+- render.yaml
+
+Removed from 30 Nov snapshot (review manually; not auto-deleted):
+
+Important: Review the patch before applying. Preserve local .env files and user data.
