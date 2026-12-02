@@ -32,7 +32,11 @@ class AgentChatIn(BaseModel):
 
 Base.metadata.create_all(bind=engine)
 app = FastAPI(title="BillWise AI API", version="2.0.0")
-origins = [x.strip() for x in os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",") if x.strip()]
+origins = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "https://homingo-hackathon-billwise-ai.vercel.app"
+]
 app.add_middleware(CORSMiddleware, allow_origins=origins, allow_credentials=True, allow_methods=["GET","POST","PATCH","DELETE","OPTIONS"], allow_headers=["Authorization","Content-Type"])
 
 def audit(db, user, action, entity_type="", entity_id=""):
