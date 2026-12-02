@@ -101,7 +101,8 @@ def chat_with_agent(messages, db: Session, user, language='auto'):
         try:
             with urlopen(req,timeout=45) as response: result=json.loads(response.read().decode())
         except HTTPError as e:
-            detail=e.read().decode(errors="replace")[:500]
+            detail = e.read().decode(errors="replace")
+            print("AI PROVIDER ERROR:", e.code, detail, flush=True)
             raise RuntimeError(f"AI provider returned HTTP {e.code}: {detail}")
         except (URLError, TimeoutError) as e:
             raise RuntimeError(f"Could not reach AI provider: {e}")
