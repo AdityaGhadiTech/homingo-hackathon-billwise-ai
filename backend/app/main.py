@@ -13,7 +13,9 @@ from .database import Base, engine, get_db
 from .models import User, Bill, Subscription, Upload, CashFlowTransaction, AuditLog, RecoveryItem, ApprovalRequest
 from .schemas import RegisterIn, LoginIn, UserOut, BillIn, BillOut, BillStatusIn, SubscriptionIn, SubscriptionOut, TransactionIn, TransactionOut, SubscriptionPaymentIn, RecoveryIn, RecoveryOut, RecoveryStatusIn, ApprovalIn, ApprovalOut, ApprovalDecisionIn
 from .security import hash_password, verify_password, create_token, current_user
+print("STARTUP CHECK 1: Before importing agent", flush=True)
 from .agent import chat_with_agent
+print("STARTUP CHECK 2: Agent imported successfully", flush=True)
 from pydantic import BaseModel, Field, model_validator
 
 class AgentMessage(BaseModel):
@@ -30,7 +32,9 @@ class AgentChatIn(BaseModel):
             raise ValueError("The latest message must be from the user")
         return self
 
+print("STARTUP CHECK 3: Before database table creation", flush=True)
 Base.metadata.create_all(bind=engine)
+print("STARTUP CHECK 4: Database tables created", flush=True)
 app = FastAPI(title="BillWise AI API", version="2.0.0")
 origins = [
     "http://localhost:5173",
