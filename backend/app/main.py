@@ -36,6 +36,34 @@ print("STARTUP CHECK 3: Before database table creation", flush=True)
 Base.metadata.create_all(bind=engine)
 print("STARTUP CHECK 4: Database tables created", flush=True)
 app = FastAPI(title="BillWise AI API", version="2.0.0")
+@app.get("/debug/groq")
+def debug_groq_connection():
+    import os
+    import json
+    import urllib.request
+    import urllib.error
+
+    api_key = os.getenv("OPENAI_API_KEY", "")
+    base = os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1").rstrip("/")
+
+    if not api_key:
+        return {"status": "error", "message": "OPENAI_API_KEY is missing"}
+
+    req = urllib.request.Request(
+        base + "/models",
+        headers={"Authorization": "Bearer " + api_key},
+        method="GET"
+    )
+
+    try:
+        with urllib.request.urlopen(req, timeout=30) as response:
+            return {"status": "success", "http_status": response.status}
+    except urllib.error.HTTPError as e:
+        detail = e.read().decode(errors="replace")[:500]
+        return {"status": "error", "http_status": e.code, "detail": detail}
+    except Exception as e:
+        return {"status": "error", "detail": str(e)}
+ 
 origins = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
