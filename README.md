@@ -9,7 +9,7 @@
 <br/>
 
 ![Project](https://img.shields.io/badge/Project-BillWise%20AI-6C63FF?style=for-the-badge)
-![Status](https://img.shields.io/badge/Status-Development%20%2F%20Review-orange?style=for-the-badge)
+![Status](https://img.shields.io/badge/Status-Developed-orange?style=for-the-badge)
 ![AI](https://img.shields.io/badge/AI-Multilingual-00A896?style=for-the-badge)
 
 <br/>
